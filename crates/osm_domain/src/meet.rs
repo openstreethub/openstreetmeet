@@ -3,7 +3,7 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use thiserror::Error;
 
-use crate::{AttemptTable, Event, EventKind, Inventory, Mass, Rules};
+use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules};
 
 /// A meet: its rules, its entries, its inventory and the log of what happened.
 ///
@@ -99,6 +99,19 @@ impl Meet {
     #[must_use]
     pub fn events(&self) -> &[Event] {
         &self.events
+    }
+
+    /// Returns the id of the next event to record on a platform.
+    ///
+    /// The event replays after every event already in the log, whatever their
+    /// platforms.
+    #[must_use]
+    pub fn next_event_id(&self, platform: u16) -> EventId {
+        let last = self.events.iter().map(|event| event.id.seq).max();
+        EventId {
+            seq: last.map_or(1, |seq| seq + 1),
+            platform,
+        }
     }
 
     /// Adds an event to the log.

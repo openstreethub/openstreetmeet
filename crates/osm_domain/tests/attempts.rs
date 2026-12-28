@@ -4,11 +4,11 @@ use std::collections::HashMap;
 use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
-use common::{replay, rules};
+use common::{inventory, replay, rules};
 use osm_domain::{
     AppealError, Attempt, AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId,
-    EventKind, Flight, Judgment, Lift, Mass, Override, OverrideError, RuleViolation, Rules, Sex,
-    WeightClass, proposed_load, validate_appeal, validate_declaration,
+    EventKind, Flight, Judgment, Lift, Mass, Meet, Override, OverrideError, RuleViolation, Rules,
+    Sex, WeightClass, proposed_load, validate_appeal, validate_declaration,
 };
 
 const fn attempt(lift: Lift, number: u8) -> AttemptId {
@@ -849,4 +849,41 @@ fn raises_identical_record_by_jump_in_force() {
     let lifted = [good_pull(2)];
     let changed_after_lift = declared.iter().chain(&lifted).chain(&change).cloned();
     assert_eq!(pull_load(&entries, changed_after_lift, 2), 61_250);
+}
+
+#[test]
+fn replays_events_after_those_already_in_the_log() {
+    let dip = attempt(Lift::Dip, 1);
+    let declared = |grams| {
+        EventKind::Declared(Declaration {
+            attempt: dip,
+            load: Mass::from_grams(grams),
+            targets_record: false,
+        })
+    };
+    let judged = EventKind::Judged {
+        attempt: dip,
+        judgment: Judgment::GoodLift,
+    };
+
+    for (weigh_in, lifting) in [(1, 2), (2, 1)] {
+        let mut meet = Meet::new(rules([Lift::Dip]), Vec::new(), inventory());
+        for (platform, kind) in [
+            (weigh_in, declared(40_000)),
+            (lifting, declared(45_000)),
+            (lifting, judged.clone()),
+        ] {
+            let id = meet.next_event_id(platform);
+            meet.record(Event {
+                id,
+                timestamp_ms: 0,
+                kind,
+            });
+        }
+
+        assert_eq!(
+            meet.attempts().best_lift(EntryId(1), Lift::Dip),
+            Some(Mass::from_grams(45_000))
+        );
+    }
 }
