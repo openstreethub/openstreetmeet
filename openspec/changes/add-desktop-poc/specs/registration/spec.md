@@ -11,7 +11,8 @@ OpenStreetLifting identity so results attach to the right person.
 
 The user SHALL add, edit and remove an athlete with first name, last name, sex,
 date of birth, country, club, division, weight class, guest flag and muscle-up
-variant.
+variant. The first name MAY be empty, for an athlete known by a single name.
+The sex SHALL be M or F.
 
 #### Scenario: Add an athlete
 
@@ -51,6 +52,17 @@ Offline, the search SHALL be unavailable and say why.
 
 - **WHEN** there is no network
 - **THEN** the search shows it needs a connection and manual entry still works
+
+### Requirement: Refusal of publication
+
+The user SHALL be able to mark an athlete who refuses to have their name published
+on OpenStreetLifting, at registration or later. It SHALL not change their place in
+the meet.
+
+#### Scenario: Athlete objects at weigh-in
+
+- **WHEN** an athlete says at weigh-in that they refuse publication
+- **THEN** the user marks them, and they lift and are ranked like any other athlete
 
 ### Requirement: Duplicate warning
 

@@ -21,14 +21,15 @@ end to end on one laptop.
   setup heights, flights), scoring table with a preview of the next flight,
   results.
 - Merge of another platform's competition file by event log, refused on a
-  platform number clash or a different meet.
+  platform number clash, a different meet, or an athlete recorded on both laptops.
 - Results export, if the organizer agrees, as a zip of the files
-  OpenStreetLifting imports, sent by email. The app never uploads anything.
+  OpenStreetLifting imports, sent by email. The app never uploads anything. An
+  athlete can refuse to have their name published.
 - i18n in en, fr, de, it, pl; kg or lb display (values stay entered and stored
   in kg).
 
 Out of scope: LAN server, loader and attempt-board pages, OBS overlay, attempt
-timers, referee devices, pound plates, end-to-end UI test driver.
+timers, referee devices, Mx athletes, pound plates, end-to-end UI test driver.
 
 ## Capabilities
 
@@ -44,16 +45,12 @@ timers, referee devices, pound plates, end-to-end UI test driver.
 
 ### Modified Capabilities
 
-None.
+- `categories`: an entry holds a last name and an optional first name.
 
 ## Open Questions
 
 - How does the file lock behave on Windows, macOS and Linux? To study before task
   2.5; the spec only sets the behavior.
-- When two platforms hold attempts of the same athlete, does the merge refuse
-  them? To decide in task 2.4.
-- Does the organizer's consent cover the athletes, or must they agree at
-  registration?
 
 ## Impact
 
@@ -62,5 +59,6 @@ None.
   design system; a shared `packages/ui` may follow.
 - Depends on the OpenStreetLifting athlete search API, which is read-only, and
   on its import format (`competition.toml` and `entries.csv`).
-- `osm_domain`: an entry needs a first and a last name, which the import format
-  keeps apart.
+- `osm_domain`: first and last name, and the details of the meet. The merge also
+  needs the replay order of events fixed, in a pull request of its own.
+- Depends on `add-withdrawals` for passes, withdrawals and disqualifications.
