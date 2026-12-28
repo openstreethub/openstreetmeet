@@ -22,12 +22,12 @@ before an event is recorded. See `proposal.md` for the motivation.
 
 ## Decisions
 
-**A pass belongs to the attempt.** An `AttemptPassed { attempt }` event clears
-the load and the record flag, and sets `passed` on `Attempt`; the next
-declaration clears `passed`.
-Without the flag, a passed attempt would look undeclared and get a proposed
-load. `previous_attempt` already skips attempts without a load, so it needs no
-change. Alternative: a judgment `Passed`; rejected, nobody judged the attempt
+**A skip belongs to the attempt.** An `AttemptSkipped { attempt }` event clears
+the load and the record flag, and sets `skipped` on `Attempt`; the next
+declaration clears `skipped`.
+Without the flag, a skipped attempt would look undeclared and get a proposed
+load. `previous_attempt` already ignores attempts without a load, so it needs no
+change. Alternative: a judgment `Skipped`; rejected, nobody judged the attempt
 and every match on judgments would have to exclude it.
 
 **Withdrawal and disqualification belong to the athlete.** `AttemptTable` gains
@@ -38,7 +38,7 @@ not in the log, so the change would leave no history.
 
 **Declarations are hidden, not deleted.** The fold keeps the loads of an athlete
 who is out. The lifting order leaves the athlete out, so undoing the event
-restores their loads with no other work. Alternative: pass every remaining
+restores their loads with no other work. Alternative: skip every remaining
 attempt; rejected, undoing would lose the loads.
 
 **Events.** `Withdrawn { entry, reason: Option<String> }`,
@@ -56,20 +56,20 @@ keeps its load, as after a corrected judgment.
 
 **Refusals.** `validate_declaration` gains `RuleViolation::AthleteOut`, which the
 head judge cannot force: the withdrawal or disqualification must be undone
-first. A new `validate_pass` refuses a judged attempt, and a new
-`validate_load_correction` refuses a passed one.
+first. A new `validate_skip` refuses a judged attempt, and a new
+`validate_load_correction` refuses a skipped one.
 
-**Declaring after a pass counts as a change.** `attempts` counts every explicit
-declaration after the first one, as the `attempts` spec already requires. The pass
+**Declaring after a skip counts as a change.** `attempts` counts every explicit
+declaration after the first one, as the `attempts` spec already requires. The skip
 itself does not count.
 
 ## Risks / Trade-offs
 
-- [A 3rd squat is passed by mistake when the athlete has no change left] → The
+- [A 3rd squat is skipped by mistake when the athlete has no change left] → The
   head judge can force the declaration, with a name and a reason.
 - [A withdrawal is undone after the round has gone past the athlete's load] → The
   load is restored as it was, without a new check. The athlete comes first in the
-  order, and the table declares again or passes. Too rare for a rule of its own.
+  order, and the table declares again or skips. Too rare for a rule of its own.
 - [An athlete is withdrawn on one platform's laptop and restored on another's] →
   Events replay by platform, so the result may be wrong. This is the merge
   question already open in `add-desktop-poc`, task 2.4.

@@ -133,7 +133,7 @@ pub enum EventKind {
     /// The athlete skipped the attempt.
     ///
     /// To undo it, record a new declaration for the attempt.
-    AttemptPassed { attempt: AttemptId },
+    AttemptSkipped { attempt: AttemptId },
     /// The referees judged the attempt.
     Judged {
         attempt: AttemptId,
@@ -173,13 +173,13 @@ pub enum EventKind {
 /// The current state of an attempt.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Attempt {
-    /// The added load, or `None` if the athlete has not declared one or passed
+    /// The added load, or `None` if the athlete has not declared one or skipped
     /// the attempt.
     pub load: Option<Mass>,
     /// Whether the athlete goes for a record.
     pub targets_record: bool,
     /// Whether the athlete skipped the attempt.
-    pub passed: bool,
+    pub skipped: bool,
     /// How many times the athlete declared a load.
     pub declarations: usize,
     /// The result, or `None` if the referees have not judged the attempt.
@@ -224,18 +224,18 @@ impl AttemptTable {
                 let attempt = self.0.entry(declaration.attempt).or_default();
                 attempt.load = Some(declaration.load);
                 attempt.targets_record = declaration.targets_record;
-                attempt.passed = false;
+                attempt.skipped = false;
                 attempt.declarations += 1;
                 attempt.needs_review = false;
             }
             EventKind::LoadCorrected { attempt, load } => {
                 self.0.entry(*attempt).or_default().load = Some(*load);
             }
-            EventKind::AttemptPassed { attempt } => {
+            EventKind::AttemptSkipped { attempt } => {
                 let attempt = self.0.entry(*attempt).or_default();
                 attempt.load = None;
                 attempt.targets_record = false;
-                attempt.passed = true;
+                attempt.skipped = true;
                 attempt.needs_review = false;
             }
             EventKind::Judged { attempt, judgment } => {

@@ -8,8 +8,8 @@ use common::{inventory, replay, rules};
 use osm_domain::{
     AppealError, Attempt, AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId,
     EventKind, Flight, Judgment, Lift, LoadCorrectionError, Mass, Meet, Override, OverrideError,
-    PassError, RuleViolation, Rules, Sex, WeightClass, proposed_load, validate_appeal,
-    validate_declaration, validate_load_correction, validate_pass,
+    RuleViolation, Rules, Sex, SkipError, WeightClass, proposed_load, validate_appeal,
+    validate_declaration, validate_load_correction, validate_skip,
 };
 
 const fn attempt(lift: Lift, number: u8) -> AttemptId {
@@ -60,7 +60,7 @@ fn applies_judgment_correction() {
         Attempt {
             load: Some(load),
             targets_record: false,
-            passed: false,
+            skipped: false,
             declarations: 1,
             judgment: Some(Judgment::NoLift { reason: None }),
             judged_at: Some(EventId {
@@ -658,7 +658,7 @@ fn keeps_load_and_changes_after_granting_retake() {
         Attempt {
             load: Some(Mass::from_grams(45_000)),
             targets_record: false,
-            passed: false,
+            skipped: false,
             declarations: 1,
             judgment: None,
             judged_at: None,
@@ -831,25 +831,25 @@ fn flags_only_pending_declaration() {
     assert!(!second_dip.needs_review);
 }
 
-const fn passed_dip(number: u8) -> EventKind {
-    EventKind::AttemptPassed {
+const fn skipped_dip(number: u8) -> EventKind {
+    EventKind::AttemptSkipped {
         attempt: attempt(Lift::Dip, number),
     }
 }
 
 #[test]
-fn clears_declaration_when_passed() {
+fn clears_declaration_when_skipped() {
     let pull = third_pull(1);
-    let passed = table(&log([
+    let skipped = table(&log([
         record_pull(1),
-        EventKind::AttemptPassed { attempt: pull },
+        EventKind::AttemptSkipped { attempt: pull },
     ]))
     .get(pull);
 
     assert_eq!(
-        passed,
+        skipped,
         Attempt {
-            passed: true,
+            skipped: true,
             declarations: 1,
             ..Attempt::default()
         }
@@ -857,24 +857,24 @@ fn clears_declaration_when_passed() {
 }
 
 #[test]
-fn clears_review_flag_when_passed() {
-    let second_dip = second_dip_after([appealed_dip(1, true), passed_dip(2)]);
+fn clears_review_flag_when_skipped() {
+    let second_dip = second_dip_after([appealed_dip(1, true), skipped_dip(2)]);
     assert!(!second_dip.needs_review);
 }
 
 #[test]
-fn undoes_pass_when_declared_again() {
-    let second_dip = second_dip_after([passed_dip(2), declared_dip(2, 41_250)]);
-    assert!(!second_dip.passed);
+fn undoes_skip_when_declared_again() {
+    let second_dip = second_dip_after([skipped_dip(2), declared_dip(2, 41_250)]);
+    assert!(!second_dip.skipped);
     assert_eq!(second_dip.load, Some(Mass::from_grams(41_250)));
 }
 
 #[test]
-fn proposes_nothing_for_passed_attempt() {
+fn proposes_nothing_for_skipped_attempt() {
     let attempts = table(&log([
         declared_dip(1, 40_000),
         judged_dip(1, Judgment::GoodLift),
-        passed_dip(2),
+        skipped_dip(2),
     ]));
     let proposed =
         |number| proposed_load(&attempts, &rules([Lift::Dip]), attempt(Lift::Dip, number));
@@ -884,11 +884,11 @@ fn proposes_nothing_for_passed_attempt() {
 }
 
 #[test]
-fn compares_load_with_last_attempt_not_passed() {
+fn compares_load_with_last_attempt_not_skipped() {
     let attempts = table(&log([
         declared_dip(1, 40_000),
         declared_dip(2, 50_000),
-        passed_dip(2),
+        skipped_dip(2),
     ]));
     let third_dip = Declaration {
         attempt: attempt(Lift::Dip, 3),
@@ -903,16 +903,16 @@ fn compares_load_with_last_attempt_not_passed() {
 }
 
 #[test]
-fn counts_declaration_after_pass_as_a_change() {
+fn counts_declaration_after_skip_as_a_change() {
     let declared = |grams| EventKind::Declared(third_squat(grams));
-    let passed = EventKind::AttemptPassed {
+    let skipped = EventKind::AttemptSkipped {
         attempt: attempt(Lift::Squat, 3),
     };
 
-    let one_change = [declared(180_000), declared(185_000), passed.clone()];
+    let one_change = [declared(180_000), declared(185_000), skipped.clone()];
     assert_eq!(change_limited_squat(one_change.clone()), Ok(()));
 
-    let two_changes = one_change.into_iter().chain([declared(190_000), passed]);
+    let two_changes = one_change.into_iter().chain([declared(190_000), skipped]);
     assert_eq!(
         change_limited_squat(two_changes),
         Err(RuleViolation::TooManyChanges { maximum: 2 })
@@ -920,30 +920,30 @@ fn counts_declaration_after_pass_as_a_change() {
 }
 
 #[test]
-fn rejects_pass_when_attempt_is_judged() {
+fn rejects_skip_when_attempt_is_judged() {
     let attempts = table(&log([
         declared_dip(1, 40_000),
         judged_dip(1, REFUSED),
         declared_dip(2, 40_000),
     ]));
-    let pass = |number| validate_pass(&attempts, attempt(Lift::Dip, number));
+    let skip = |number| validate_skip(&attempts, attempt(Lift::Dip, number));
 
-    assert_eq!(pass(1), Err(PassError::AlreadyJudged));
-    assert_eq!(pass(2), Ok(()));
-    assert_eq!(pass(3), Ok(()));
+    assert_eq!(skip(1), Err(SkipError::AlreadyJudged));
+    assert_eq!(skip(2), Ok(()));
+    assert_eq!(skip(3), Ok(()));
 }
 
 #[test]
-fn rejects_load_correction_when_attempt_is_passed() {
+fn rejects_load_correction_when_attempt_is_skipped() {
     let attempts = table(&log([
         declared_dip(1, 40_000),
         declared_dip(2, 45_000),
-        passed_dip(2),
+        skipped_dip(2),
     ]));
     let correct = |number| validate_load_correction(&attempts, attempt(Lift::Dip, number));
 
     assert_eq!(correct(1), Ok(()));
-    assert_eq!(correct(2), Err(LoadCorrectionError::Passed));
+    assert_eq!(correct(2), Err(LoadCorrectionError::Skipped));
 }
 
 fn minimum_pull_jump_changed(grams: i32) -> EventKind {

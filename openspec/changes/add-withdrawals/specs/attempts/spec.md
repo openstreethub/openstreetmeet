@@ -2,44 +2,44 @@
 
 ## ADDED Requirements
 
-### Requirement: Passed attempts
+### Requirement: Skipped attempts
 
-The table SHALL be able to pass an attempt that is not judged, whether or not it
-was declared. A passed attempt SHALL have no load and no record flag, SHALL not be
+The table SHALL be able to skip an attempt that is not judged, whether or not it
+was declared. A skipped attempt SHALL have no load and no record flag, SHALL not be
 in the lifting order and SHALL get no proposed load. Its load SHALL not be
-corrected. Declaring it again SHALL undo the pass. The next declaration SHALL be
-compared with the last attempt that was not passed.
+corrected. Declaring it again SHALL undo the skip. The next declaration SHALL be
+compared with the last attempt that was not skipped.
 
-#### Scenario: Declared attempt passed
+#### Scenario: Declared attempt skipped
 
-- **WHEN** an athlete declared a 3rd squat at 180 kg and passes it
+- **WHEN** an athlete declared a 3rd squat at 180 kg and skips it
 - **THEN** the 3rd squat has no load and is not in the lifting order
 
-#### Scenario: No load proposed after a pass
+#### Scenario: No load proposed after a skip
 
-- **WHEN** attempt 1 was judged good and the athlete passes attempt 2 before
+- **WHEN** attempt 1 was judged good and the athlete skips attempt 2 before
   declaring it
 - **THEN** no load is proposed for attempt 2
 
-#### Scenario: Attempt after a pass
+#### Scenario: Attempt after a skip
 
-- **WHEN** attempt 1 was 40 kg, attempt 2 was declared at 50 kg then passed, and
+- **WHEN** attempt 1 was 40 kg, attempt 2 was declared at 50 kg then skipped, and
   attempt 3 is declared at 45 kg
 - **THEN** the declaration is accepted
 
-#### Scenario: Pass undone
+#### Scenario: Skip undone
 
-- **WHEN** a passed attempt is declared again
+- **WHEN** a skipped attempt is declared again
 - **THEN** it is back in the lifting order
 
-#### Scenario: Judged attempt passed
+#### Scenario: Judged attempt skipped
 
-- **WHEN** the table passes an attempt already judged
-- **THEN** the pass is refused
+- **WHEN** the table skips an attempt already judged
+- **THEN** the skip is refused
 
-#### Scenario: Load of a passed attempt corrected
+#### Scenario: Load of a skipped attempt corrected
 
-- **WHEN** the table corrects the load of a passed attempt
+- **WHEN** the table corrects the load of a skipped attempt
 - **THEN** the correction is refused
 
 ### Requirement: Withdrawal from the meet
@@ -114,7 +114,7 @@ athletes. The officials SHALL be able to reverse it, with a name and a reason.
 
 The system SHALL record attempts as an append-only log of events: declared,
 declaration forced, load corrected, judged, judgment corrected, retake granted,
-appeal, jury override, rule change, attempt passed, withdrawal, withdrawal undone,
+appeal, jury override, rule change, attempt skipped, withdrawal, withdrawal undone,
 disqualification, and disqualification reversed. Each event SHALL carry an id, a
 timestamp and the platform. The state of every attempt SHALL be computed from the
 log; no event SHALL be edited or deleted.
@@ -162,10 +162,10 @@ an athlete who has withdrawn or is disqualified SHALL not be forced.
 
 ### Requirement: Default next attempt
 
-The system SHALL propose a next attempt when it is neither declared nor passed: the
+The system SHALL propose a next attempt when it is neither declared nor skipped: the
 previous load plus the minimum jump after a good lift, or the same load after a no
-lift. When the previous attempt was skipped or passed, the last one declared before
-it SHALL be used.
+lift. When the previous attempt has no load, the last one declared before it SHALL
+be used.
 
 #### Scenario: After a no lift
 
