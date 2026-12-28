@@ -60,22 +60,41 @@ without a new code, also after the app has restarted.
 - **WHEN** the app restarts and opens the same meet
 - **THEN** devices approved before the restart reconnect without joining again
 
+### Requirement: Choice of network
+
+The app SHALL work with any network that lets the devices reach the laptop: a phone
+hotspot, the Wi-Fi of the venue, a cable or a router of the organizer. It SHALL
+explain each setup and its limits, and SHALL require none of them.
+
+#### Scenario: Nothing but a phone
+
+- **WHEN** the organizer has no router and the laptop joins the hotspot of an
+  official's phone
+- **THEN** devices on that hotspot can join the laptop
+
+#### Scenario: Network changed during the meet
+
+- **WHEN** the Wi-Fi of the venue fails and the user picks a phone hotspot instead
+- **THEN** the app shows a new QR code, devices join again with it, and the meet
+  continues with no event lost
+
 ### Requirement: Help to connect
 
 The app SHALL show the laptop's address and a QR code for the network the user
-picks, and explain the setups with an own router, a cable and a phone hotspot. It
-SHALL let the user test that another device reaches the laptop, and list the
-likely causes when it does not.
+picks. It SHALL let the user test that another device reaches the laptop and, when
+none does, list the likely causes and suggest another setup.
 
 #### Scenario: Laptop on two networks
 
 - **WHEN** the laptop is on a cable and on Wi-Fi
 - **THEN** the user picks one and the QR code holds its address
 
-#### Scenario: Firewall blocks devices
+#### Scenario: Devices cannot reach the laptop
 
-- **WHEN** the user runs the test and no device reaches the laptop
-- **THEN** the app names the firewall and venue Wi-Fi isolation as likely causes
+- **WHEN** the user runs the test on the Wi-Fi of the venue and no device reaches the
+  laptop
+- **THEN** the app names the laptop's firewall and the Wi-Fi's isolation of devices
+  as likely causes, and suggests a phone hotspot
 
 ### Requirement: One laptop per platform
 

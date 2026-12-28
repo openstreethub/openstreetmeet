@@ -19,8 +19,8 @@ SHALL refuse any request its role does not allow, whatever page the device shows
 
 ### Requirement: Join codes
 
-The app SHALL show a code and a QR code for each role. A code SHALL be random,
-work for its role only and expire after 10 minutes. The user SHALL be able to
+The app SHALL show a code and a QR code for each role. A code SHALL hold 6 random
+digits, work for its role only and expire after 10 minutes. The user SHALL be able to
 replace it at any time, which SHALL not disconnect devices that already joined.
 
 #### Scenario: Expired code
@@ -52,12 +52,18 @@ speaker, loader, display and warm-up roles SHALL be read-only.
 ### Requirement: Guessing codes
 
 The laptop SHALL block a device for one minute after 5 wrong codes, and SHALL tell
-the table.
+the table. After 20 wrong codes from all devices together, it SHALL replace every
+code shown. Devices that already joined SHALL stay connected.
 
 #### Scenario: Spectator tries codes
 
 - **WHEN** a phone enters 5 wrong codes
 - **THEN** its next tries are refused for one minute and the table is told
+
+#### Scenario: Codes tried from several devices
+
+- **WHEN** several devices send 20 wrong codes in total
+- **THEN** every code shown is replaced, and the speaker's phone stays connected
 
 ### Requirement: Connected devices
 

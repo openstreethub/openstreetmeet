@@ -15,11 +15,14 @@ to vote. Venues often have no internet and no usable Wi-Fi.
 - Devices join with a code for one role. The table approves every device that can
   send something, and can remove any device.
 - First pages: audience view, speaker, loaders and warm-up room.
-- The app helps set up the network, with or without Wi-Fi at the venue.
+- No network is needed to run a meet. Organizers who want other devices use what
+  the venue allows: a phone hotspot, the Wi-Fi in place, a cable or their own
+  router. The app guides each setup and tests it.
 
 Out of scope: referee devices, athlete tablets and the stream overlay, which are
 separate changes; access from the internet; live merging of two platforms, which
-stays a file merge; encrypted pages (HTTPS).
+stays a file merge; encrypted pages (HTTPS); a second laptop that receives every
+event to take over.
 
 ## Capabilities
 
@@ -34,26 +37,23 @@ stays a file merge; encrypted pages (HTTPS).
 
 None.
 
-## Decisions to review
+## Decisions
 
-- **Own router, no internet.** A small router brought by the organizer is the
-  recommended setup. A phone hotspot is the fallback. The Windows hotspot needs an
-  internet connection to share, and venue Wi-Fi may stop devices from reaching
-  each other.
+- **Nothing to buy.** One laptop and one projector run the whole meet. A phone
+  hotspot is the first choice for other devices, since it needs no equipment and is
+  private. The Wi-Fi of the venue works when it lets devices reach each other and
+  strangers do not have its password. A router is only a tip for large meets.
 - **No HTTPS.** A laptop without a public name can only offer a self-signed
-  certificate, which makes every phone show a security warning. The password of
-  the router protects the traffic instead. As a consequence, browsers do not let
-  the pages keep the screen awake or use the camera.
+  certificate, which makes every phone show a security warning. The password of the
+  network protects the traffic instead. As a consequence, browsers do not let the
+  pages keep the screen awake or use the camera.
+- **No live copy on a second laptop.** The second backup folder limits the loss. A
+  live copy must stop two laptops from writing at once, which needs its own change.
 
 ## Open Questions
 
-- Is unencrypted HTTP on a password-protected router acceptable? The spec says
-  yes. HTTPS would allow the camera and keep screens awake, but shows a security
-  warning on every phone.
-- Which router do we recommend and test with?
-- Do the 10-minute codes and the 5 wrong tries suit a real meet?
-- Should a second laptop receive every event, to take over if the first one
-  fails? The spec does not cover it.
+- Which iPhones and Android phones keep a hotspot running with no mobile signal, and
+  how many devices can join each? To test on real phones before the design.
 
 ## Impact
 
