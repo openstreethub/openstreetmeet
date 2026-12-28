@@ -34,6 +34,12 @@ cannot guarantee the write before confirming an action.
 the recomputed view state. The UI shows success only after the write returns,
 which gives the "save on every event" requirement.
 
+**One platform per scoring table.** The Rust commands of the scoring table compare
+the platform of the athlete's flight with the one of the laptop, so the UI cannot
+bypass the check. Setup and weigh-in have no such check: one desk often weighs in
+every platform. Alternative: weigh in each platform on its own laptop; rejected, it
+forces one desk per platform.
+
 **Atomic write.** Write `<file>.tmp`, `fsync`, rename over the file, `fsync` the
 directory. `rename` replaces atomically on POSIX and, through Rust's
 `std::fs::rename`, on Windows (unverified for network drives; document that the
