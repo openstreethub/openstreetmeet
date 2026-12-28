@@ -15,10 +15,15 @@ happened. Results also need to tell a disqualification from a bomb-out.
   their results, and their place if their total is complete.
 - The officials can disqualify an athlete, and reverse it, with a name and a
   reason. The athlete keeps their attempts but holds no total and no place.
+- A disqualified athlete's record no longer raises the pending record attempts of
+  other athletes.
 - Each of these is an event in the log.
 
-Out of scope: athletes who never show up, the screens for these actions, the
-declaration timer, and athletes without a bodyweight.
+An athlete who never shows up is withdrawn like any other. The export to
+OpenStreetLifting writes `no_show` for a withdrawn athlete with no judged attempt.
+
+Out of scope: that export, the screens for these actions, the declaration timer,
+and athletes without a bodyweight.
 
 ## Capabilities
 
@@ -28,19 +33,14 @@ None.
 
 ### Modified Capabilities
 
-- `attempts`: adds passed attempts, withdrawal and disqualification. The
-  capability comes from `add-core-domain`, which must be archived first.
-
-## Open Questions
-
-- Does declaring again after a pass count as a change of the attempt? The design
-  says yes, so an athlete with no change left needs the head judge.
-- Is an athlete who never shows up a withdrawal, or a state of its own?
-  OpenStreetLifting has a separate `no_show` status.
+- `attempts`: adds passed attempts, withdrawal and disqualification, and changes
+  the event list, the head judge override and the proposed load to match.
+- `scoring-ranking`: a disqualified athlete holds no total and no place.
 
 ## Impact
 
 - `osm_domain`: events, attempt table, declaration checks, proposed load,
   lifting order, totals and rankings.
 - `add-desktop-poc`: the scoring table needs these actions, and the results page
-  needs to mark disqualified athletes. That change is updated separately.
+  needs to mark disqualified athletes and export no-shows. That change is updated
+  separately.
