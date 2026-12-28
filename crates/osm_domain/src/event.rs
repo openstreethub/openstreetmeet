@@ -132,7 +132,7 @@ pub enum EventKind {
     LoadCorrected { attempt: AttemptId, load: Mass },
     /// The athlete skipped the attempt.
     ///
-    /// To undo it, record a new declaration for the attempt.
+    /// To undo it, record an [`EventKind::Declared`] for the same attempt.
     AttemptSkipped { attempt: AttemptId },
     /// The referees judged the attempt.
     Judged {

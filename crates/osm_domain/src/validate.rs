@@ -192,7 +192,8 @@ pub enum LoadCorrectionError {
 
 /// Checks that the table can correct the load of an attempt.
 ///
-/// To give a skipped attempt a load, declare it again.
+/// To give a skipped attempt a load, record an
+/// [`EventKind::Declared`](crate::EventKind::Declared) instead.
 ///
 /// # Errors
 ///
