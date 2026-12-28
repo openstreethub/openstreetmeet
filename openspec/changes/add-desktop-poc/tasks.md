@@ -23,24 +23,32 @@
       no backup without a new event, and the 50-file limit
 - [ ] 2.3 Implement schema version check and the migration runner; verify tests
       for an old file (migrated, original kept) and a newer file (refused)
-- [ ] 2.4 Implement merge of another platform's file, after deciding how to
-      handle an athlete recorded on two platforms; verify the two-platform,
-      same-platform-number and different-meet scenarios
+- [ ] 2.4 Implement merge of another platform's file, with the list of entries that
+      differ; verify the weigh-in-on-the-other-laptop, two-platform,
+      same-platform-number, athlete-recorded-on-both-laptops, different-meet,
+      bodyweight-corrected-on-one-laptop and athlete-moved-to-another-platform
+      scenarios
+- [ ] 2.5 Lock the open file, after studying the lock on the three systems;
+      verify the file-already-open, open-still-refused-after-a-save and
+      reopen-after-a-crash scenarios on Windows, macOS and Linux
+- [ ] 2.6 Copy backups to a second folder; verify the laptop-lost and
+      USB-stick-unplugged scenarios
 
 ## 3. Setup and registration
 
-- [ ] 3.1 Build the meet setup page (preset picker, contested lifts, rules
+- [ ] 3.1 Build the meet setup page (meet details, preset picker, contested lifts, rules
       editor including tolerances, appeals per athlete and no lift reasons,
       classes, divisions with age ranges, plates, unit, platform number); verify
-      applying each preset fills the form, and the preset-and-custom-reasons
-      scenario
-- [ ] 3.2 Build manual registration with duplicate warning; verify the add,
-      too-old-for-the-division and duplicate scenarios
+      applying each preset fills the form, and the local-meet and
+      preset-and-custom-reasons scenarios
+- [ ] 3.2 Split the entry name into first and last name in `osm_domain`, then
+      build manual registration with duplicate warning and refusal of publication;
+      verify the same-last-name, add, too-old-for-the-division, duplicate and
+      athlete-objects-at-weigh-in scenarios
 - [ ] 3.3 Document the CSV template, then build CSV import with per-row errors;
       verify the unknown-class scenario
-- [ ] 3.4 Document the OpenStreetLifting athlete search API, then build the
-      search and link flow with offline message; verify both scenarios with a
-      mocked server
+- [ ] 3.4 Build the OpenStreetLifting search and link flow with offline
+      message; verify both scenarios with a mocked server
 
 ## 4. Weigh-in
 
@@ -62,13 +70,22 @@
 - [ ] 5.4 Benchmark with a generated 500-athlete meet; verify every action
       recomputes and renders within 100 ms, and report the file write time
       apart
+- [ ] 5.5 Show the next flight; verify the flight-B-warming-up and
+      no-next-flight scenarios
+- [ ] 5.6 Add passes, withdrawals and disqualifications, once `add-withdrawals` is
+      implemented; verify the attempt-passed, wrong-athlete-withdrawn and
+      disqualification-without-a-name scenarios
 
 ## 6. Results
 
-- [ ] 6.1 Document the OpenStreetLifting CSV import format, then build the
-      results page and export; verify an exported file imports into a local
-      OpenStreetLifting instance
+- [ ] 6.1 Build the results page, the consent and the zip for OpenStreetLifting;
+      verify the no-consent, failed-bodyweight-attempt, missing-country, no-show,
+      injured-before-the-squat, guest-with-the-best-total, athlete-never-weighed and
+      second-place-refuses-publication scenarios, and that an exported meet imports
+      into a local OpenStreetLifting instance
 - [ ] 6.2 Add the kg/lb display toggle; verify the pounds scenario
+- [ ] 6.3 Open the email draft and show the zip; verify the send-after-the-meet
+      and no-mail-program scenarios
 
 ## 7. Dry run
 

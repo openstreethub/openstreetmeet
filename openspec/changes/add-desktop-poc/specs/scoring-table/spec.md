@@ -18,6 +18,23 @@ lift.
 - **WHEN** the current attempt is judged
 - **THEN** the screen moves to the next lifter in the computed order
 
+### Requirement: Next flight preview
+
+The scoring table SHALL show the first lifters of the next flight, with their
+attempt and load, while the current flight is still lifting. The preview SHALL
+use the computed lifting order and SHALL not change the selected flight.
+
+#### Scenario: Flight B warming up
+
+- **WHEN** flight A is on its last round of dips and flight B has declared its
+  openers
+- **THEN** the preview shows the first dips of flight B in lifting order
+
+#### Scenario: No next flight
+
+- **WHEN** the last flight of the day is on its last lift
+- **THEN** the preview says that no flight follows
+
 ### Requirement: Declare and judge with the keyboard
 
 The user SHALL declare loads and judge attempts (good lift, no lift with
@@ -69,6 +86,28 @@ judgment.
 - **WHEN** an appeal turns attempt 1 into a good lift and attempt 2 is already
   declared at the same load
 - **THEN** attempt 2 is marked for review and the user can re-declare it
+
+### Requirement: Passes, withdrawals and disqualifications
+
+The user SHALL pass an attempt, withdraw an athlete and undo it, and disqualify an
+athlete and reverse it, from the scoring table. A withdrawal and a disqualification
+SHALL ask for a confirmation that names the athlete. Each SHALL show in the event
+history.
+
+#### Scenario: Attempt passed
+
+- **WHEN** the user passes the current attempt
+- **THEN** the screen moves to the next lifter and no result is recorded
+
+#### Scenario: Wrong athlete withdrawn
+
+- **WHEN** the user withdraws the wrong athlete and undoes it
+- **THEN** the athlete is back in the order with their declared loads
+
+#### Scenario: Disqualification without a name
+
+- **WHEN** the user disqualifies an athlete without the official's name
+- **THEN** the screen refuses it and asks for the name
 
 ### Requirement: Record flag
 

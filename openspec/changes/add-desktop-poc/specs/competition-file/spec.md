@@ -18,6 +18,16 @@ and a schema version number.
 - **WHEN** the file is copied to another laptop with the app and opened
 - **THEN** the meet appears in the same state
 
+### Requirement: Meet details
+
+The meet SHALL hold its name, first and last day, city, country and organizing
+federation. Only the name and the first day SHALL be required to run the meet.
+
+#### Scenario: Local meet
+
+- **WHEN** the organizer enters only a name and a first day
+- **THEN** the meet can be run to the end
+
 ### Requirement: Platform number
 
 The meet setup SHALL ask for the platform number of the laptop. Every event
@@ -60,6 +70,46 @@ SHALL keep the newest 50 backups. With no new event, no backup is made.
 - **WHEN** the competition file is corrupted
 - **THEN** the user can open the most recent backup from the app
 
+### Requirement: One window per file
+
+The app SHALL open a competition file in one window at a time on a laptop. A
+second window or a second copy of the app SHALL refuse to open it, say that it is
+already open, and change nothing. A crash SHALL not leave the file blocked.
+
+#### Scenario: File already open
+
+- **WHEN** a meet is open and the user opens the same file again
+- **THEN** the second window refuses it and no event of the first one is lost
+
+#### Scenario: Open still refused after a save
+
+- **WHEN** the first window has saved an event and the user opens the same file
+  again
+- **THEN** the second window still refuses it
+
+#### Scenario: Reopen after a crash
+
+- **WHEN** the app crashes with a meet open and is started again
+- **THEN** the meet opens without any manual step
+
+### Requirement: Second backup folder
+
+The user SHALL be able to choose a second folder for backups, such as a USB
+stick. The app SHALL copy each backup there too, and once more when the meet is
+closed. A failed copy SHALL show a warning and SHALL never block or delay an
+action. The app SHALL warn when the folder is on the same disk as the file.
+
+#### Scenario: Laptop lost after the meet
+
+- **WHEN** the second folder is on a USB stick and the meet is closed
+- **THEN** the USB stick holds a file that opens with every result
+
+#### Scenario: USB stick unplugged
+
+- **WHEN** the USB stick is removed during the meet
+- **THEN** the app warns that the second backup fails and attempts are still
+  judged and saved
+
 ### Requirement: Migration on open
 
 Opening a file with an older schema version SHALL migrate it to the current
@@ -76,7 +126,9 @@ SHALL be refused with a message naming the required app version.
 The app SHALL merge the event log and entries of another platform's file for the
 same meet id. Events with the same id and the same content SHALL appear once.
 The merge SHALL be refused, naming the platform, when two events share an id
-but differ, and refused when the meet ids differ.
+but differ, and refused when the meet ids differ. It SHALL also be refused, naming
+the athletes, when each file holds events for the same athlete that the other file
+does not, or when one entry id names two different athletes.
 
 #### Scenario: Two platforms
 
@@ -89,10 +141,45 @@ but differ, and refused when the meet ids differ.
 - **THEN** the merge is refused with a message naming platform 1, and neither
   file changes
 
+#### Scenario: Athlete recorded on both laptops
+
+- **WHEN** both laptops judged a dip of the same athlete since the file was copied
+- **THEN** the merge is refused, names the athlete, and neither file changes
+
 #### Scenario: Different meet
 
 - **WHEN** a file from another meet is merged
 - **THEN** the merge is refused
+
+### Requirement: Entries that differ in a merge
+
+When the two files hold different data for the same athlete, such as a bodyweight,
+the merge SHALL keep the data of the platform the athlete lifts on. It SHALL first
+list each difference with the value it keeps, and change nothing until the user
+confirms. It SHALL be refused, naming the athlete, when the files disagree on that
+platform or when neither file comes from it.
+
+#### Scenario: Bodyweight corrected on one laptop
+
+- **WHEN** an athlete of platform 2 weighs 72.4 kg in platform 2's file and 74.2 kg
+  in platform 1's, and the user confirms the merge
+- **THEN** the merged file holds 72.4 kg
+
+#### Scenario: Athlete moved to another platform on one laptop
+
+- **WHEN** one file has an athlete on platform 1 and the other on platform 2
+- **THEN** the merge is refused, names the athlete, and neither file changes
+
+### Requirement: Order of events across laptops
+
+An event SHALL always replay after every event its laptop already held when it was
+recorded, whatever the platform numbers and the laptops' clocks.
+
+#### Scenario: Weigh-in on the other laptop
+
+- **WHEN** platform 2 records an opener of 40 kg, its file is opened on platform 1,
+  and the opener is changed to 45 kg and judged good there
+- **THEN** the best lift is 45 kg
 
 ### Requirement: Works offline
 
