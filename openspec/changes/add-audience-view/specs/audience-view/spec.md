@@ -32,13 +32,25 @@ follow the attempt that is current on the scoring table.
 ### Requirement: Result of the attempt
 
 The view SHALL show good lift or no lift once the attempt is judged, with the
-reason of a no lift when there is one, and keep it long enough to be read before
-the next lifter. A corrected result SHALL replace it.
+reason of a no lift when there is one, then move to the next lifter by itself. The
+result SHALL stay 5 seconds, unless the organizer sets another duration for the
+meet. A result corrected while it is shown SHALL replace it.
 
 #### Scenario: No lift with a reason
 
 - **WHEN** a dip is judged no lift for "shoulder depth"
 - **THEN** the view shows no lift and the reason
+
+#### Scenario: Next lifter after the result
+
+- **WHEN** the result stays 5 seconds and an attempt is judged
+- **THEN** the scoring table moves to the next lifter at once, and the view 5 seconds
+  later
+
+#### Scenario: Longer result
+
+- **WHEN** the organizer sets the duration to 10 seconds
+- **THEN** each result stays 10 seconds on the view
 
 ### Requirement: Standings on screen
 
@@ -63,8 +75,13 @@ flight in lifting order, and to return to the current attempt.
 
 ### Requirement: Nothing private on screen
 
-The view SHALL never show dates of birth, officials' notes, the event history or
-refusals.
+The view SHALL never show bodyweights, dates of birth, officials' notes, the event
+history or refusals.
+
+#### Scenario: Tie won by bodyweight
+
+- **WHEN** two athletes of a class have the same total and the lighter one leads
+- **THEN** the view shows their places and class, and no bodyweight
 
 #### Scenario: Refused declaration
 

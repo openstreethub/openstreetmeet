@@ -42,12 +42,20 @@ Moving to another attempt SHALL reset it.
 ### Requirement: Start timer for the audience
 
 The audience view SHALL show the start timer while it runs. The organizer SHALL be
-able to turn this off for the meet. It SHALL be on by default.
+able to turn this off for the meet. It SHALL be on by default. Starting the timer
+SHALL replace a result still on the view with the current lifter, even when the
+countdown is off.
 
 #### Scenario: Countdown hidden from the audience
 
 - **WHEN** the organizer turns off the countdown for the audience
 - **THEN** the table still sees the start timer and the audience view does not
+
+#### Scenario: Next athlete called early
+
+- **WHEN** a result stays 5 seconds and the table starts the next athlete's timer
+  after 3 seconds
+- **THEN** the view shows the next athlete at once
 
 ### Requirement: Declaration timer
 

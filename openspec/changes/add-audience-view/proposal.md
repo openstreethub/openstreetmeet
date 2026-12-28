@@ -11,7 +11,9 @@ from the back of the room.
 - A second window shows the audience view on a projector or TV plugged into the
   laptop. It needs no network.
 - It shows the current lifter, the next lifters, the result of the attempt and
-  the provisional standings.
+  the provisional standings. A result stays 5 seconds, which the organizer can
+  change.
+- It shows each athlete's weight class and never their bodyweight.
 - The table can replace it with a break screen.
 
 Out of scope: opening the view from another device (`add-lan-server`), the stream
@@ -26,12 +28,6 @@ overlay (`add-stream-overlay`), logos and themes.
 ### Modified Capabilities
 
 None.
-
-## Open Questions
-
-- How long does a result stay on screen before the next lifter? To choose in a
-  rehearsal; 5 seconds is a starting point.
-- Should the audience see athletes' bodyweights? The spec shows only the class.
 
 ## Impact
 
