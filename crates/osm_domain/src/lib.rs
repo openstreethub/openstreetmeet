@@ -1,6 +1,7 @@
 //! Domain types and rules for running a streetlifting competition.
 
 mod event;
+mod loading;
 mod mass;
 mod meet;
 mod order;
@@ -12,12 +13,13 @@ mod ris;
 mod rules;
 mod validate;
 
-pub use osl_domain::ris::Edition;
+pub use osl_domain::ris::Edition as RisEdition;
 
 pub use event::{
     Attempt, AttemptId, AttemptTable, Declaration, Event, EventId, EventKind, Judgment, Override,
     OverrideError,
 };
+pub use loading::{Bar, Color, ImpossibleLoad, Inventory, Plate, PlateStock};
 pub use mass::{Mass, MassError};
 pub use meet::{
     AgeRange, Division, Entry, EntryError, EntryId, Flight, Meet, MeetStarted, Sex, WeightClass,
@@ -26,7 +28,11 @@ pub use meet::{
 pub use order::{current_attempt, lifting_order};
 pub use presets::{Preset, default_preset, presets};
 pub use proposal::proposed_load;
-pub use ranking::class_places;
+pub use ranking::{class_places, cross_class_places};
 pub use ris::ris_score;
-pub use rules::{Format, Lift, LiftRules, OrderTieBreak, PerLift, RankTieBreak, Rules};
-pub use validate::{AppealError, RuleViolation, validate_appeal, validate_declaration};
+pub use rules::{
+    Format, Lift, LiftRules, OrderTieBreak, PerLift, RankTieBreak, RankingFormula, Rules,
+};
+pub use validate::{
+    AppealError, RuleViolation, RulesError, validate_appeal, validate_declaration, validate_rules,
+};

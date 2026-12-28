@@ -100,11 +100,13 @@ rules in force then; a rule change never re-validates accepted declarations. A
 judgment under the rules in force at that point, so a later change never alters
 a lift already taken.
 
-**`Meet` owns the rules, entries and log.** Replaying needs the initial rules
-and validation needs the current ones, so `Meet` keeps the initial rules private
-and returns only the current ones. It refuses to replace the rules once the meet
-has started. Alternative: a type state (`Meet<Setup>`, `Meet<Started>`); rejected
-because a saved file only tells at runtime whether the meet has started.
+**`Meet` owns the rules, entries, inventory and log.** Replaying needs the
+initial rules and validation needs the current ones, so `Meet` keeps the initial
+rules private and returns only the current ones. It refuses to replace the rules
+once the meet has started. Alternative: a type state (`Meet<Setup>`,
+`Meet<Started>`); rejected because a saved file only tells at runtime whether the
+meet has started. The inventory describes the venue, not the competition, so it
+can change at any time without an event.
 
 **Weigh-in and divisions as data.** `Rules` holds `upper_tolerance: Mass` and
 `lower_tolerance: Option<Mass>` (`None` = lower bound not checked). A division
@@ -131,13 +133,12 @@ meet. Validation, lifting order and
 ranking read only `Rules`; no other module names a federation, so adding or
 dropping a preset touches one file. A preset may be built from another by
 overriding fields. Rulebook citations sit as comments on the preset values,
-never in the rule logic. `Preset` derives serde so the desktop app can later
-store organizer-made presets. Alternative: constructors on `Rules`
+never in the rule logic. Alternative: constructors on `Rules`
 (`Rules::fnsl_2026()`); rejected, it ties the rules type to federations.
 Alternative: presets as JSON files loaded at runtime; deferred, the core does
 no I/O.
 
-**Formula as a closed enum.** `enum RankingFormula { RawTotal, Ris(Edition) }`
+**Formula as a closed enum.** `enum RankingFormula { RawTotal, Ris(RisEdition) }`
 with `match`. A new formula is a code change anyway, and an enum serializes
 cleanly in the competition file. Alternative: trait objects; rejected, they do
 not serialize.
@@ -165,6 +166,13 @@ same channel as OpenStreetLifting (`backend/rust-toolchain.toml`). The desktop
 app joins as a second member in the next change. The crate is `osm_domain`: `core` collides with Rust's
 built-in `core` library (Cargo warns on `cargo new core`), and a bare `domain`
 next to `osl_domain` hides which project owns it.
+
+**Plate search over reachable loads.** Going from the lightest plate to the
+heaviest, `loading.rs` records which loads the plates can make, then walks back
+from the declared load, taking as many of the heaviest plates as it can. The
+closest lower load is the largest one recorded. Alternative: always take the
+largest plate that fits; rejected, with one 25 kg plate and two 20 kg plates it
+refuses 40 kg.
 
 **Vertical slices, test-first.** Tasks are ordered by behavior, not by module:
 each slice runs one capability end to end through the public API and grows
