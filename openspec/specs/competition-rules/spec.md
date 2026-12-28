@@ -1,4 +1,4 @@
-# Spec Delta
+# competition-rules Specification
 
 ## Purpose
 
@@ -6,7 +6,7 @@ Holds the rules of one competition as editable data, optionally filled from a
 preset, so the same software runs any federation's or a local meet's rules
 without a code change.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Rules are stored per competition
 
@@ -25,9 +25,9 @@ The rules SHALL contain: the format, the attempts per lift, per-lift minimum
 opener, minimum jump and record micro-jumps, whether the load may go down
 between an athlete's attempts and within a round, the declaration change limits,
 the weigh-in upper tolerance and optional lower tolerance, the weight classes,
-the divisions and their age ranges, the appeals per athlete, the ranking modes,
-the lifting-order tie-break criteria, the ranking tie-break criteria and, per
-lift, the reasons offered for a no lift.
+the divisions and their age ranges, the appeals per athlete, the ranking
+formula, the lifting-order tie-break criteria, the ranking tie-break criteria
+and, per lift, the reasons offered for a no lift.
 
 #### Scenario: Per-lift values
 
@@ -112,7 +112,7 @@ ranking ties broken by bodyweight then first to reach the total (FR §1h-i).
 ### Requirement: FNSL March 2026 preset values
 
 The FNSL March 2026 preset SHALL hold: 3 attempts (§9.1); minimum load 0 kg
-muscle-up, 1.25 kg pull and dip, 25 kg squat (§10.1); the minimum jumps and
+muscle-up, 1.25 kg pull and dip, 25 kg squat (§9.3); the minimum jumps and
 record micro-jumps of §9.4; no load decrease (§9.3); no change limit; 0.1 kg
 upper and lower tolerance (§6); Open (18 to 35) and Master (35 and up)
 divisions (§5.1b); 1 appeal per athlete (§10.4); ranking ties broken by
@@ -127,17 +127,18 @@ bodyweight then first to reach the total (§7).
 ### Requirement: Preset choices beyond the rulebooks
 
 Where neither rulebook decides, both presets SHALL break lifting-order ties by
-the order of the previous attempt, then by bodyweight, then by name. The
-FinalRep preset SHALL not allow a load decrease between an athlete's attempts,
-and the FNSL preset SHALL not allow one within a round; these are choices of the
-presets, not rules of the rulebooks.
+the order of the previous attempt, then by bodyweight, then by name. Both SHALL
+rank athletes across classes by RIS 2026. The FinalRep preset SHALL not allow a
+load decrease between an athlete's attempts, and the FNSL preset SHALL not allow
+one within a round; these are choices of the presets, not rules of the
+rulebooks.
 
 #### Scenario: Choices beyond the rulebooks
 
 - **WHEN** the organizer applies either preset
 - **THEN** lifting-order ties use the previous order, then bodyweight, then the
-  name, and a load decrease is refused both between an athlete's attempts and
-  within a round
+  name, athletes rank across classes by RIS 2026, and a load decrease is
+  refused both between an athlete's attempts and within a round
 
 ### Requirement: Preset no lift reasons
 
@@ -151,7 +152,7 @@ Both presets SHALL offer these reasons for a no lift, drawn from FR §6 and FNSL
 - pull: kipping, scapula movement;
 - dip: lockout, kipping, loss of control, shoulder depth, hip depth;
 - squat: lockout, depth, foot movement, spotter contact, arm support, pause in
-  the descent.
+  the descent, dropped barbell.
 
 #### Scenario: Preset reasons for the dip
 

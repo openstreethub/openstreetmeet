@@ -3,7 +3,33 @@ use std::num::NonZeroU8;
 
 use thiserror::Error;
 
-use crate::{AttemptId, AttemptTable, Declaration, Entry, Judgment, Mass, Rules};
+use crate::{AttemptId, AttemptTable, Declaration, Entry, Judgment, Mass, RankingFormula, Rules};
+
+/// The reason the rules do not fit together.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum RulesError {
+    /// The ranking uses RIS, but the format does not have all four lifts.
+    #[error("RIS needs all four lifts")]
+    RisNeedsAllLifts,
+}
+
+/// Checks that the rules fit together.
+///
+/// Call it when the organizer edits the rules, before you pass them to a
+/// [`Meet`](crate::Meet).
+///
+/// # Errors
+///
+/// Returns [`RulesError::RisNeedsAllLifts`] if the rules rank by
+/// [`RankingFormula::Ris`] without all four lifts.
+pub fn validate_rules(rules: &Rules) -> Result<(), RulesError> {
+    match rules.ranking_formula {
+        RankingFormula::Ris(_) if !rules.format.is_full_total() => {
+            Err(RulesError::RisNeedsAllLifts)
+        }
+        _ => Ok(()),
+    }
+}
 
 /// The rule a refused declaration breaks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
@@ -41,15 +67,16 @@ impl RuleViolation {
 
 /// Checks that an athlete may declare a load for an attempt.
 ///
-/// The load is compared with the last load declared for an earlier attempt of
-/// the same lift. Repeating that load is always allowed. A record attempt may
-/// also use one of the [`record_micro_jumps`](crate::LiftRules::record_micro_jumps).
+/// Compares the load with the last one declared for an earlier attempt of the
+/// same lift. The athlete may repeat that load or add at least the minimum jump.
+/// A record attempt may also add one of the
+/// [`record_micro_jumps`](crate::LiftRules::record_micro_jumps).
 ///
-/// Unless [`Rules::round_decrease_allowed`] is set, the load cannot go below one
-/// already judged for the same attempt number and lift in the athlete's flight.
+/// Refuses a load below one already judged for the same attempt number and lift
+/// in the athlete's flight. Set [`Rules::round_decrease_allowed`] to accept it.
 ///
-/// The first declaration of an attempt does not count as a change, and neither do
-/// load corrections.
+/// Counts a change each time the athlete declares the attempt again. Load
+/// corrections do not count.
 ///
 /// # Errors
 ///
@@ -148,8 +175,8 @@ pub enum AppealError {
 
 /// Checks that an athlete can appeal the judgment of an attempt.
 ///
-/// The referees' votes and the deadline are not checked: the officials decide
-/// whether the appeal is admissible.
+/// Does not check the referees' votes or the deadline. Ask the officials whether
+/// the appeal is admissible.
 ///
 /// # Errors
 ///

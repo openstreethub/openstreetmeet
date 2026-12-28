@@ -3,7 +3,7 @@
 ## Purpose
 
 Computes each athlete's best lifts and total, and ranks athletes by weight class
-and overall, with configurable tie-breaks.
+and across classes, with configurable tie-breaks.
 
 ## ADDED Requirements
 
@@ -38,21 +38,20 @@ class and division.
 - **WHEN** three athletes in men -73 total 433.75, 425 and 358.75 kg
 - **THEN** they place 1, 2 and 3 in that order
 
-### Requirement: Absolute ranking by formula
+### Requirement: Ranking across classes by formula
 
 The system SHALL rank athletes of one sex across classes by a formula chosen in
-the rules: raw total, or RIS of a given edition. RIS SHALL default to
-the current edition, 2026, and SHALL give the same score as
-openstreetlifting.org for the same total, bodyweight, sex and edition.
+the rules: raw total, or RIS of a given edition. RIS SHALL give the same
+score as openstreetlifting.org for the same total, bodyweight, sex and edition.
 
 #### Scenario: Raw total formula
 
-- **WHEN** the absolute ranking uses raw total
+- **WHEN** the ranking across classes uses raw total
 - **THEN** athletes of all classes of one sex are ranked by total
 
 #### Scenario: RIS ranking
 
-- **WHEN** the absolute ranking uses RIS 2026
+- **WHEN** the ranking across classes uses RIS 2026
 - **THEN** each athlete's score equals the OpenStreetLifting RIS 2026 score and
   athletes are ranked by it, descending
 
@@ -79,22 +78,15 @@ score.
 
 ### Requirement: Tie-break
 
-At equal total, the system SHALL separate athletes by the rules' ranking
-tie-break criteria, applied in the order the rules list them. The criteria
-SHALL be chosen from: bodyweight (lighter first) and first to reach the total.
-On bodyweight, an athlete who is not weighed SHALL come after those who are.
-Athletes still tied SHALL share the place.
+At equal total, or equal RIS score in a RIS ranking, the system SHALL separate
+athletes by the rules' ranking tie-break criteria, applied in the order the
+rules list them. The criteria SHALL be chosen from: bodyweight (lighter first)
+and first to reach the total. Athletes still tied SHALL share the place.
 
 #### Scenario: Lighter wins
 
 - **WHEN** the criteria are bodyweight then first to reach the total, A and B
   both total 400 kg, and A weighs 72.4 kg and B 72.9 kg
-- **THEN** A places above B
-
-#### Scenario: Bodyweight missing
-
-- **WHEN** the criterion is bodyweight, A and B both total 400 kg, and only A is
-  weighed
 - **THEN** A places above B
 
 #### Scenario: Shared place
@@ -130,10 +122,25 @@ Athletes on different platforms SHALL tie on this criterion.
 
 ### Requirement: Unranked athletes
 
-Out-of-class athletes and guests SHALL appear in results with their lifts and
-total and SHALL hold no place.
+Out-of-class athletes, guests and athletes without a bodyweight SHALL appear in
+results with their lifts and total and SHALL hold no place in any ranking. An
+athlete without a bodyweight SHALL have no RIS score. Entering their bodyweight
+later SHALL rank them like any other athlete.
 
 #### Scenario: Guest with best total
 
 - **WHEN** a guest has the best total of the class
 - **THEN** the first place goes to the best ranked non-guest
+
+#### Scenario: Athlete not weighed
+
+- **WHEN** an athlete without a bodyweight has the best total of the class
+- **THEN** their total is shown, they hold no place in their class or across
+  classes and have no RIS score, and first place goes to the best ranked weighed
+  athlete
+
+#### Scenario: Bodyweight entered late
+
+- **WHEN** an athlete without a bodyweight has the best total of the class and
+  is then weighed within their class
+- **THEN** they take first place

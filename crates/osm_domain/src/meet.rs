@@ -3,15 +3,40 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use thiserror::Error;
 
-use crate::{AttemptTable, Event, EventKind, Mass, Rules};
+use crate::{AttemptTable, Event, EventKind, Inventory, Mass, Rules};
 
-/// A meet: its rules, its entries and the log of what happened.
+/// A meet: its rules, its entries, its inventory and the log of what happened.
 ///
-/// The log is append-only: a mistake is fixed by recording another event.
+/// The log is append-only. To fix a mistake, record an
+/// [`EventKind::LoadCorrected`] or [`EventKind::JudgmentCorrected`].
+///
+/// # Examples
+///
+/// ```
+/// use osm_domain::{Bar, Inventory, Mass, Meet, MeetStarted, default_preset};
+///
+/// let inventory = Inventory {
+///     bar: Bar {
+///         weight: Mass::from_grams(20_000),
+///         collars: Mass::from_grams(5_000),
+///     },
+///     plates: Vec::new(),
+/// };
+/// let mut meet = Meet::new(default_preset().rules, Vec::new(), inventory);
+///
+/// let mut rules = meet.rules().clone();
+/// rules.appeals_per_athlete = 2;
+/// meet.set_rules(rules)?;
+///
+/// assert_eq!(meet.rules().appeals_per_athlete, 2);
+/// # Ok::<(), MeetStarted>(())
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Meet {
     /// The athletes entered in the meet.
     pub entries: Vec<Entry>,
+    /// The bar and plates used to load the lifts.
+    pub inventory: Inventory,
     initial_rules: Rules,
     events: Vec<Event>,
 }
@@ -19,9 +44,10 @@ pub struct Meet {
 impl Meet {
     /// Creates a meet with an empty log.
     #[must_use]
-    pub const fn new(rules: Rules, entries: Vec<Entry>) -> Self {
+    pub const fn new(rules: Rules, entries: Vec<Entry>, inventory: Inventory) -> Self {
         Self {
             entries,
+            inventory,
             initial_rules: rules,
             events: Vec::new(),
         }
@@ -42,7 +68,8 @@ impl Meet {
 
     /// Replaces the rules of a meet that has not started.
     ///
-    /// Once it has, record an [`EventKind::RulesChanged`] instead.
+    /// To change the rules after the start, record an
+    /// [`EventKind::RulesChanged`].
     ///
     /// # Errors
     ///
@@ -81,9 +108,10 @@ impl Meet {
 
     /// Computes the current state of every attempt.
     ///
-    /// A pending record attempt is raised by the minimum jump when another
-    /// athlete of the same platform, sex, weight class and division has already
-    /// lifted its load for a record. It keeps the raised load once judged.
+    /// Raises a pending record attempt by the minimum jump when another athlete
+    /// of the same platform, sex, weight class and division has already lifted
+    /// its load for a record. The attempt keeps the raised load after the
+    /// referees judge it.
     ///
     /// This replays the whole log, so reuse the result until the meet changes.
     #[must_use]
@@ -125,9 +153,8 @@ pub struct WeightClasses(Vec<Mass>);
 impl WeightClasses {
     /// Creates the classes separated by the given limits.
     ///
-    /// Limits of 66 and 73 kg give the classes -66, -73 and +73. They can be in
-    /// any order, and duplicates are ignored. Without limits, there are no
-    /// classes.
+    /// Limits of 66 and 73 kg give the classes -66, -73 and +73. Pass them in any
+    /// order, with or without duplicates. An empty list gives no classes.
     ///
     /// # Examples
     ///
@@ -212,17 +239,17 @@ pub struct Entry {
     pub division: String,
     /// Whether the athlete is a guest, which leaves them unranked in the meet.
     pub guest: bool,
-    /// The weigh-in result, or `None` if not weighed yet.
+    /// The weigh-in result, or `None` before the weigh-in.
     pub bodyweight: Option<Mass>,
-    /// The flight the athlete lifts in, or `None` if not assigned yet.
+    /// The flight the athlete lifts in, or `None` if they have no flight yet.
     pub flight: Option<Flight>,
 }
 
 impl Entry {
-    /// Returns whether the athlete was weighed outside their weight class,
+    /// Returns whether the athlete's bodyweight is outside their weight class,
     /// tolerances included.
     ///
-    /// An athlete who is not weighed yet is not out of class.
+    /// Returns `false` before the weigh-in.
     #[must_use]
     pub fn is_out_of_class(&self, rules: &Rules) -> bool {
         self.bodyweight.is_some_and(|bodyweight| {
