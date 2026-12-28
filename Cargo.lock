@@ -152,7 +152,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 [[package]]
 name = "osl_domain"
 version = "0.95.0"
-source = "git+https://github.com/openstreetlifting/openstreetlifting?rev=399b02ea9076cfba0310c8abee66ce613fb1c5f4#399b02ea9076cfba0310c8abee66ce613fb1c5f4"
+source = "git+https://github.com/openstreetlifting/openstreetlifting?rev=1ad085d746d1fa4fa39fbcb20850e112ceea515a#1ad085d746d1fa4fa39fbcb20850e112ceea515a"
 dependencies = [
  "rust_decimal",
  "serde",
