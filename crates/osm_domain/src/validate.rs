@@ -68,8 +68,8 @@ impl RuleViolation {
 /// Checks that an athlete may declare a load for an attempt.
 ///
 /// Compares the load with the last one declared for an earlier attempt of the
-/// same lift. The athlete may repeat that load or add at least the minimum jump.
-/// A record attempt may also add one of the
+/// same lift, ignoring skipped attempts. The athlete may repeat that load or add
+/// at least the minimum jump. A record attempt may also add one of the
 /// [`record_micro_jumps`](crate::LiftRules::record_micro_jumps).
 ///
 /// Refuses a load below one already judged for the same attempt number and lift
@@ -160,6 +160,52 @@ fn heaviest_in_round(
         .filter(|attempt| attempt.judgment.is_some())
         .filter_map(|attempt| attempt.load)
         .max()
+}
+
+/// An error returned when an athlete cannot skip an attempt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum SkipError {
+    /// The attempt already has a result.
+    #[error("the attempt is already judged")]
+    AlreadyJudged,
+}
+
+/// Checks that an athlete can skip an attempt, declared or not.
+///
+/// # Errors
+///
+/// Returns [`SkipError::AlreadyJudged`] if the attempt has a result.
+pub fn validate_skip(attempts: &AttemptTable, attempt: AttemptId) -> Result<(), SkipError> {
+    if attempts.get(attempt).judgment.is_some() {
+        return Err(SkipError::AlreadyJudged);
+    }
+    Ok(())
+}
+
+/// An error returned when the table cannot correct a load.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum LoadCorrectionError {
+    /// The athlete skipped the attempt.
+    #[error("the attempt is skipped")]
+    Skipped,
+}
+
+/// Checks that the table can correct the load of an attempt.
+///
+/// To give a skipped attempt a load, record an
+/// [`EventKind::Declared`](crate::EventKind::Declared) instead.
+///
+/// # Errors
+///
+/// Returns [`LoadCorrectionError::Skipped`] if the athlete skipped the attempt.
+pub fn validate_load_correction(
+    attempts: &AttemptTable,
+    attempt: AttemptId,
+) -> Result<(), LoadCorrectionError> {
+    if attempts.get(attempt).skipped {
+        return Err(LoadCorrectionError::Skipped);
+    }
+    Ok(())
 }
 
 /// An error returned when an athlete cannot appeal.

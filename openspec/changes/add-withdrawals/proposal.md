@@ -9,7 +9,7 @@ happened. Results also need to tell a disqualification from a bomb-out.
 
 ## What Changes
 
-- The table can pass an attempt. It leaves the lifting order and gets no
+- The table can skip an attempt. It leaves the lifting order and gets no
   proposed load, unlike an attempt not declared yet.
 - The table can withdraw an athlete from the meet, and undo it. The athlete keeps
   their results, and their place if their total is complete.
@@ -33,7 +33,7 @@ None.
 
 ### Modified Capabilities
 
-- `attempts`: adds passed attempts, withdrawal and disqualification, and changes
+- `attempts`: adds skipped attempts, withdrawal and disqualification, and changes
   the event list, the head judge override and the proposed load to match.
 - `scoring-ranking`: a disqualified athlete holds no total and no place.
 

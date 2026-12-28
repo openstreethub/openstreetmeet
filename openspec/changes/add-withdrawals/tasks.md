@@ -5,12 +5,12 @@ Work each slice test-first: write one failing integration test per scenario in
 `cargo nextest run --workspace` and
 `cargo clippy --workspace --all-targets -- -D warnings`.
 
-## 1. Passed attempts
+## 1. Skipped attempts
 
-- [ ] 1.1 Pass an attempt and undo it by declaring again, through the lifting
+- [x] 1.1 Skip an attempt and undo it by declaring again, through the lifting
       order, the proposed load and the declaration checks; verify the tests for
-      Declared attempt passed, No load proposed after a pass, Attempt after a
-      pass, Pass undone, Judged attempt passed and Load of a passed attempt
+      Declared attempt skipped, No load proposed after a skip, Attempt after a
+      skip, Skip undone, Judged attempt skipped and Load of a skipped attempt
       corrected
 
 ## 2. Withdrawal

@@ -34,5 +34,6 @@ pub use rules::{
     Format, Lift, LiftRules, OrderTieBreak, PerLift, RankTieBreak, RankingFormula, Rules,
 };
 pub use validate::{
-    AppealError, RuleViolation, RulesError, validate_appeal, validate_declaration, validate_rules,
+    AppealError, LoadCorrectionError, RuleViolation, RulesError, SkipError, validate_appeal,
+    validate_declaration, validate_load_correction, validate_rules, validate_skip,
 };
