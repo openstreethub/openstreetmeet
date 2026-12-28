@@ -3,7 +3,7 @@ mod common;
 use std::collections::HashMap;
 use std::num::NonZeroU8;
 
-use common::{replay, rules};
+use common::{inventory, replay, rules};
 use osm_domain::{
     AttemptId, AttemptTable, Declaration, EntryId, Event, EventId, EventKind, Format, Judgment,
     Lift, Mass, Meet, MeetStarted, Override, RuleViolation, Rules, validate_declaration,
@@ -178,11 +178,34 @@ fn rules_changed(rules: Rules) -> EventKind {
 
 /// Returns a dip meet with a minimum jump of 1.25 kg.
 fn dip_meet(kinds: impl IntoIterator<Item = EventKind>) -> Meet {
-    let mut meet = Meet::new(minimum_dip_jump(1_250), Vec::new());
+    let mut meet = Meet::new(minimum_dip_jump(1_250), Vec::new(), inventory());
     for event in log(kinds) {
         meet.record(event);
     }
     meet
+}
+
+#[test]
+fn keeps_corrected_events_and_rule_changes_in_log() {
+    let first_dip = attempt(Lift::Dip, 1);
+    let kinds = [
+        EventKind::Declared(dip(1, 45_000)),
+        EventKind::LoadCorrected {
+            attempt: first_dip,
+            load: Mass::from_grams(40_000),
+        },
+        EventKind::Judged {
+            attempt: first_dip,
+            judgment: Judgment::GoodLift,
+        },
+        EventKind::JudgmentCorrected {
+            attempt: first_dip,
+            judgment: Judgment::NoLift { reason: None },
+        },
+        rules_changed(minimum_dip_jump(2_500)),
+    ];
+
+    assert_eq!(dip_meet(kinds.clone()).events(), log(kinds));
 }
 
 #[test]
