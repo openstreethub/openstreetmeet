@@ -34,6 +34,23 @@ page. The site SHALL NOT collect any payment detail itself.
 - **WHEN** the site is built without a donation address
 - **THEN** no donate button is shown
 
+### Requirement: Legal notice
+
+Every page SHALL link to a legal notice that names the publisher of the site, its
+host and a contact address. The site SHALL not be built for openstreetmeet.org while
+one of them is missing.
+
+#### Scenario: Find the publisher
+
+- **WHEN** a visitor opens the legal notice from the changelog
+- **THEN** it names the publisher, the host and a contact address, in the visitor's
+  language
+
+#### Scenario: Notice not filled in
+
+- **WHEN** the site is built for openstreetmeet.org without the publisher's name
+- **THEN** the build fails and names what is missing
+
 ### Requirement: Website languages
 
 Every page SHALL exist in English, French, German, Italian and Polish, each at

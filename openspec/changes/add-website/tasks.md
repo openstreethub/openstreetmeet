@@ -35,18 +35,20 @@
 
 ## 4. Launch
 
-- [ ] 4.1 Add the donate button with its address in the site config; verify the
+- [ ] 4.1 Add the donate button with its Ko-fi address in the site config; verify the
       donate and no-donation-page-set scenarios
-- [ ] 4.2 Settle the legal notice question, then attach openstreetmeet.org;
-      verify the site opens over HTTPS, and set the address on the GitHub
-      repository
+- [ ] 4.2 Add the legal notice in the five languages, with the text settled by the
+      publisher; verify the find-the-publisher and notice-not-filled-in scenarios
+- [ ] 4.3 Attach openstreetmeet.org; verify the site opens over HTTPS, and set the
+      address on the GitHub repository
 
 ## 5. Installers in releases
 
-Needs task 1.2 of `add-desktop-poc`.
-
-- [ ] 5.1 Build the installers in the release workflow, attach them to the
-      release, then deploy the site; verify a release offers its installers on
-      openstreetmeet.org with no manual step
-- [ ] 5.2 Install the app from the site on Windows, macOS and Linux; verify it
+- [ ] 5.1 Build the installers in the release workflow and attach them to the release;
+      verify a release holds an installer for each system. Needs task 1.2 of
+      `add-desktop-poc`, and ships with the first version of the app, before the rest
+      of this change
+- [ ] 5.2 Deploy the site once the installers are attached; verify a release offers
+      its installers on openstreetmeet.org with no manual step
+- [ ] 5.3 Install the app from the site on Windows, macOS and Linux; verify it
       opens, and that the checksums match the downloaded files

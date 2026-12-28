@@ -21,12 +21,12 @@ See proposal.md for the motivation. The constraints that shape the approach:
 
 **Non-Goals:**
 
-- Sharing UI components with the app or OpenStreetLifting. Two pages do not
+- Sharing UI components with the app or OpenStreetLifting. Three pages do not
   justify a shared package.
 
 ## Decisions
 
-**Astro.** It renders to HTML with no JavaScript by default, which suits two
+**Astro.** It renders to HTML with no JavaScript by default, which suits three
 mostly static pages, and its documentation theme Starlight covers
 `add-docs-site`, so both sites share one toolchain. Alternative: SvelteKit with
 the static adapter, as the app and OpenStreetLifting use Svelte 5. It would
@@ -71,6 +71,10 @@ would need code at the edge, and it surprises people who open a shared link.
 Strings live in one typed dictionary per language, so a missing key fails the
 type check that runs before the build.
 
+**Ko-fi for donations.** Donors need no GitHub account and can give once. The site
+only links to it, so no payment script or cookie loads. Alternative: GitHub
+Sponsors; rejected, few athletes and organizers have an account.
+
 **Cloudflare Workers static assets.** Cloudflare recommends Workers over Pages
 for new projects. GitHub Actions deploys with Wrangler, so the release workflow
 controls the order. Workers needs the domain's nameservers to be on Cloudflare.
@@ -106,7 +110,6 @@ and cookies.
 
 ## Open Questions
 
-- Which donation service (GitHub Sponsors, Ko-fi, Liberapay, Open Collective)?
-  Only the address changes, and the button stays hidden until it is set.
-- Does the site need a legal notice naming its publisher and host? To check
-  before the domain goes live; it would be one more static page.
+- The address of the Ko-fi page. The button stays hidden until it is set.
+- The text of the legal notice: what the law asks of the publisher, to check before
+  the domain goes live.

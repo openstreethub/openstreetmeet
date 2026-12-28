@@ -52,6 +52,16 @@ loss of the laptop. The page SHALL be linked from the guide's home page.
 - **WHEN** the laptop stops working and a copy of the competition file exists
 - **THEN** the page gives the steps to continue the meet on another laptop
 
+### Requirement: Publication help
+
+The results chapter SHALL explain what the export makes public, what the organizer
+must tell the athletes before the meet, and how to mark an athlete who refuses.
+
+#### Scenario: Athlete refuses publication
+
+- **WHEN** an athlete refuses to have their name published
+- **THEN** the chapter gives the steps to mark them and says what stays public
+
 ### Requirement: Guide languages
 
 The guide SHALL be available in English and French. A page with no French

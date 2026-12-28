@@ -14,11 +14,12 @@ exporting results, and that they can still read in a venue with no internet.
   2. Create the meet: preset, rules, classes, divisions, plates
   3. Register athletes, by hand or from CSV
   4. Weigh-in, openers and flights
-  5. Run the scoring table
+  5. Run the scoring table, with passes, withdrawals and disqualifications
   6. Fix a mistake: corrections, retakes, appeals and jury overrides
-  7. Run two platforms and merge their files
-  8. Backups, and how to recover after a crash
-  9. Results and export to OpenStreetLifting
+  7. Run two platforms, one laptop each, and merge their files
+  8. Backups, the second backup folder, and how to recover after a crash
+  9. Results and export to OpenStreetLifting, with guests and athletes who refuse
+     publication
 - A quick start page that runs a small practice meet from start to finish.
 - Search, and a printable version of the whole guide to take to the venue.
 - English and French. A page not yet translated shows in English with a notice.

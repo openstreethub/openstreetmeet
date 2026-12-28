@@ -28,8 +28,9 @@ Each chapter needs its screens from `add-desktop-poc`, in English and French.
 
 ## 3. During the meet
 
-- [ ] 3.1 Write the scoring table chapter with its keyboard shortcuts; verify by
-      judging one full flight with only the page
+- [ ] 3.1 Write the scoring table chapter with its keyboard shortcuts, passes,
+      withdrawals and disqualifications; verify by judging one full flight with only
+      the page
 - [ ] 3.2 Write the corrections and appeals chapter; verify each case in the app,
       and the search-for-appeals scenario
 - [ ] 3.3 Write the two platforms chapter; verify by merging two files as
@@ -40,7 +41,8 @@ Each chapter needs its screens from `add-desktop-poc`, in English and French.
 ## 4. After the meet
 
 - [ ] 4.1 Write the results chapter; verify an export made as described is
-      accepted by a local OpenStreetLifting instance
+      accepted by a local OpenStreetLifting instance, and the
+      athlete-refuses-publication scenario
 - [ ] 4.2 Build the printable guide in both languages; verify the
       take-the-guide-to-the-venue scenario
 
