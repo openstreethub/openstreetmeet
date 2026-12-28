@@ -34,10 +34,28 @@ cannot guarantee the write before confirming an action.
 the recomputed view state. The UI shows success only after the write returns,
 which gives the "save on every event" requirement.
 
+**One platform per scoring table.** The Rust commands of the scoring table compare
+the platform of the athlete's flight with the one of the laptop, so the UI cannot
+bypass the check. Setup and weigh-in have no such check: one desk often weighs in
+every platform. Alternative: weigh in each platform on its own laptop; rejected, it
+forces one desk per platform.
+
 **Atomic write.** Write `<file>.tmp`, `fsync`, rename over the file, `fsync` the
 directory. `rename` replaces atomically on POSIX and, through Rust's
 `std::fs::rename`, on Windows (unverified for network drives; document that the
 file must be on a local disk).
+
+**File lock.** An exclusive OS lock on a separate `<file>.lock`, held while the
+meet is open. The lock cannot be on the competition file: each save renames a new
+file over it, so the lock would stay on the replaced file. The OS drops the lock
+when the process ends, so a crash leaves at most an unlocked file. Alternative: a
+lock file whose mere presence means "open"; rejected, a crash would block the
+meet. To study at task 2.5: `std::fs::File::try_lock` on the three systems, and
+paths reaching the same file by a link. The lock does not cover a copy opened on
+another laptop; the merge refuses the conflicting events.
+
+**Second backup folder.** Copied outside the write path, one copy at a time,
+always of the newest backup, so a slow USB stick never delays a judgment.
 
 **Backups.** In the write path, copy to `<name>.backups/<timestamp>.json` when
 the newest backup is 5 minutes old or more; prune to 50. No timer: with no new
@@ -54,6 +72,23 @@ functions `vN -> vN+1` on `serde_json::Value`, living in the desktop crate.
 an id present on both sides with different content means two laptops shared a
 platform number, so refuse the whole merge, name the platform, and leave both
 files unchanged.
+An athlete with events that only the first file holds and others that only the
+second holds was recorded on both laptops at once, so refuse and name them.
+Alternative: let the user pick a platform per athlete; rejected for now, it needs a
+screen and an event to record the choice.
+
+**Entries that differ.** Bodyweight and flight are not in the log, so nothing says
+which value is newer. An athlete lifts on one platform, whose laptop is the one
+that needs the right data, so its version wins, after the user has seen the list.
+Alternative: record each change of an entry as an event; more exact, and the better
+choice if the list proves long in practice, but it adds an event for every field.
+
+**Replay order.** A new event takes a `seq` one above the highest `seq` in the
+file, from any platform, and events replay by `seq`, then platform. An event then
+always follows those its laptop had already seen, without trusting clocks (a
+Lamport clock). Events recorded apart keep an arbitrary but fixed order, which the
+refusal above makes harmless for attempts. Alternative: sort by timestamp;
+rejected, laptop clocks drift.
 
 **Translations.** Copy OpenStreetLifting's i18n module approach (typed TS
 dictionaries) and add an `osm` namespace for app strings; core `RuleViolation`
@@ -62,7 +97,24 @@ when both projects need it.
 
 **OpenStreetLifting search.** HTTP from the Rust side, short timeout, result
 cached per session. Offline is detected by request failure, not by OS network
-state.
+state. `GET /api/v1/athletes/search` returns the slug, names, gender and country,
+with no date of birth.
+
+**Results by email.** OpenStreetLifting takes data only as source files in its
+repository, so its maintainer opens the pull request. A `mailto:` link cannot
+carry an attachment, so the app opens the draft and shows the zip in its folder.
+Alternative: a guided GitHub pull request; rejected, most volunteers do not use
+Git.
+
+**Athletes OpenStreetLifting cannot import.** Its importer refuses a total without a
+place, so guests get their own division, as it already accepts any division name.
+Marking them disqualified would be false and would void their lifts there. No change
+to OpenStreetLifting is needed.
+
+**Refused publication.** Removing the row would leave a gap in the places, which the
+importer refuses. The name becomes a label holding a part of the meet id, since
+OpenStreetLifting would join two athletes with the same label. This hides the name
+but is not full anonymity, and the app says so.
 
 **Tests.** Many unit tests; integration tests on the Tauri commands in Rust
 (save before confirm, merge, migration) and on Svelte components with Vitest
@@ -72,13 +124,12 @@ No end-to-end driver in v1; task 7.1 checks the whole app by hand.
 
 ## Risks / Trade-offs
 
-- [OSL import format and search API undocumented here] → Tasks 3.4 and 6.1 start
-  by writing them down from the OpenStreetLifting backend.
+- [The OpenStreetLifting import format changes] → Task 6.1 checks an export with
+  the OpenStreetLifting importer.
 - [Users put the file on a synced folder (Dropbox, OneDrive) that rewrites it] →
   Warn when the path is inside a known sync folder.
-- [An athlete's attempts recorded on two platforms] → Events replay by platform
-  then sequence number, so the higher platform number would win whatever the
-  real order. Decide in task 2.4 whether the merge refuses this case.
+- [Rules changed on both laptops before a merge] → The change with the highest `seq`
+  wins. The history shows both.
 - [100 ms budget with full recompute] → The budget covers recompute and render,
   not the file write, whose `fsync` can take longer on a USB stick. Benchmark
   with a generated 500-athlete meet in task 5.4 and report the write time

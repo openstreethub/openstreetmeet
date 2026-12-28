@@ -16,11 +16,15 @@ pub struct AttemptId {
 }
 
 /// Identifies an event across all platforms of a meet.
+///
+/// Events replay in id order: by sequence number, then platform. Call
+/// [`Meet::next_event_id`](crate::Meet::next_event_id) to create one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EventId {
-    pub platform: u16,
-    /// The position of the event in its platform's log.
+    /// A number greater than that of every event in the log when this one was
+    /// recorded.
     pub seq: u32,
+    pub platform: u16,
 }
 
 /// The result of a judged attempt.
