@@ -39,6 +39,16 @@ Moving to another attempt SHALL reset it.
 - **WHEN** the table resets the timer after a loading mistake
 - **THEN** the athlete gets the full time again
 
+### Requirement: Start timer for the audience
+
+The audience view SHALL show the start timer while it runs. The organizer SHALL be
+able to turn this off for the meet. It SHALL be on by default.
+
+#### Scenario: Countdown hidden from the audience
+
+- **WHEN** the organizer turns off the countdown for the audience
+- **THEN** the table still sees the start timer and the audience view does not
+
 ### Requirement: Declaration timer
 
 The time to declare SHALL run from the judgment of an athlete's attempt until
@@ -61,6 +71,37 @@ app SHALL never declare a load by itself.
 
 - **WHEN** the athlete passes their next attempt
 - **THEN** no declaration timer runs for it
+
+### Requirement: Load given after the time to declare
+
+When a load is declared or changed after the time to declare has ended, the app
+SHALL show how long ago it ended and SHALL let the table accept the load. It SHALL
+ask for no official's name or reason. The other checks on the load SHALL still
+apply.
+
+#### Scenario: Change after the time
+
+- **WHEN** an athlete declared 45 kg in time, the time to declare ended 2 minutes
+  ago, and the table changes the load to 47.5 kg
+- **THEN** the table sees that the time ended 2 minutes ago and can accept 47.5 kg
+  or keep 45 kg
+
+#### Scenario: Change in time
+
+- **WHEN** an athlete changes their load before the time to declare ends
+- **THEN** the load is changed without a warning
+
+### Requirement: Attempts open until the call
+
+The rules SHALL be able to keep an attempt of a lift open to changes until the
+athlete is called, whatever the time to declare. Its limit on the number of changes
+SHALL still apply.
+
+#### Scenario: Third squat changed late
+
+- **WHEN** the rules keep the 3rd squat open and an athlete who is not called yet
+  changes it 8 minutes after their 2nd squat
+- **THEN** the load is changed without a warning
 
 ### Requirement: Rest between attempts
 
@@ -88,9 +129,10 @@ time of the judgment. The start timer SHALL be stopped at its full duration.
 ### Requirement: Timer durations of the presets
 
 The FinalRep 2027.1 preset SHALL hold 60 seconds to start (FR §1j), 3 minutes to
-declare (FR §5d), 6 minutes between attempts (FR §1l) and no rest between lifts.
+declare (FR §5d), 6 minutes between attempts (FR §1l) and no rest between lifts. It
+SHALL keep the 3rd squat open until the call (FR §5f).
 The FNSL March 2026 preset SHALL hold 60 seconds, 3 minutes, 6 minutes, and 20
-minutes between lifts (FNSL §9.2-9.3).
+minutes between lifts (FNSL §9.2-9.3), and SHALL keep no attempt open.
 
 #### Scenario: Rest between lifts
 

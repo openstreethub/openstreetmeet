@@ -48,14 +48,21 @@ table.
 
 ### Requirement: When the tablet stops accepting
 
-The tablet SHALL refuse a declaration once the athlete's time to declare has ended
-or once their attempt is current. The athlete SHALL then go to the table.
+The tablet SHALL refuse a declaration once the athlete's time to declare has ended,
+unless the rules keep that attempt open until the call, or once their attempt is
+current. The athlete SHALL then go to the table.
 
 #### Scenario: Time ended
 
 - **WHEN** the time to declare is 3 minutes and an athlete confirms a load after 4
   minutes
 - **THEN** the tablet refuses it and sends the athlete to the table
+
+#### Scenario: Attempt open until the call
+
+- **WHEN** the rules keep the 3rd squat open and an athlete who is not called yet
+  changes it after the time to declare
+- **THEN** the tablet accepts the change
 
 ### Requirement: Shared tablet
 

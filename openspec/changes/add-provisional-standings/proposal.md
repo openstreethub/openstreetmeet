@@ -12,8 +12,9 @@ during the meet.
 - It also gives a projected total, which assumes that the declared loads are
   lifted. It is only informative and gives no place.
 
-Out of scope: the screens that show them, and the load an athlete needs to take
-the lead.
+Out of scope: the screens that show them, provisional places across classes, since
+a RIS score needs a complete total, and the load an athlete needs to take the lead,
+which deserves its own change.
 
 ## Capabilities
 
@@ -23,16 +24,9 @@ None.
 
 ### Modified Capabilities
 
-- `scoring-ranking`: adds provisional standings and projected totals. The
-  capability comes from `add-core-domain`, which must be archived first.
-
-## Open Questions
-
-- Should the app also give a provisional RIS ranking, or only standings by class?
-  The spec covers classes only.
-- Should it compute the load an athlete needs to take the lead?
+- `scoring-ranking`: adds provisional standings and projected totals.
 
 ## Impact
 
-- `osm_domain`: rankings. Builds on the withdrawals and disqualifications of
-  `add-withdrawals`.
+- `osm_domain`: rankings. Needs `add-withdrawals` first, for the athletes who are
+  out.

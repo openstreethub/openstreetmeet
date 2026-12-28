@@ -36,6 +36,11 @@ hold no provisional place.
 - **WHEN** the leader withdraws before their 1st squat in a full-total meet
 - **THEN** they lose their provisional place
 
+#### Scenario: Leader disqualified
+
+- **WHEN** the leader is disqualified
+- **THEN** they lose their provisional place and the next athlete leads
+
 #### Scenario: Guest in the lead
 
 - **WHEN** a guest has the highest sum so far

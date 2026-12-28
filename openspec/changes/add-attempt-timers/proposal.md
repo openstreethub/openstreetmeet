@@ -13,6 +13,9 @@ they must be configurable.
 - The app runs the timers and shows when one has ended. A timer never judges an
   attempt and never declares a load by itself.
 - When the time to declare ends, the table accepts the proposed load with one key.
+- A load declared or changed after that time shows a warning, and the table decides.
+  The rules can keep an attempt open until the athlete is called.
+- The audience view shows the start timer, unless the organizer turns it off.
 - The FinalRep and FNSL presets hold their durations.
 
 Out of scope: the deadline to change an opener before the flight, and the time to
@@ -30,16 +33,14 @@ None.
 
 ## Open Questions
 
-- Who starts the start timer: the table, or the front referee's device?
-  The spec says the table.
-- Should the audience see the start timer?
-- The rest between lifts counts from the athlete's last judged attempt. Should it
-  count from the end of the flight instead?
+- Should the front referee's device also start the start timer? To decide in
+  `add-referee-devices`; here only the table starts it.
 
 ## Impact
 
 - `osm_domain`: rules and presets. The crate reads no clock: the app gives it the
   time.
-- `apps/desktop`: scoring table and audience view.
+- `apps/desktop`: scoring table and audience view. The countdown for the audience
+  needs `add-audience-view`.
 - Competition files saved before this change hold no durations and must still
   open, with every timer off.
