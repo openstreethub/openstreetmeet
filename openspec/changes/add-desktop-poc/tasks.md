@@ -53,14 +53,16 @@
 ## 4. Weigh-in
 
 - [ ] 4.1 Build the weigh-in page (bodyweight, openers, setup heights,
-      out-of-class flag); verify the over-the-limit scenario
+      out-of-class flag); verify the over-the-limit and
+      one-weigh-in-desk-for-two-platforms scenarios
 - [ ] 4.2 Build manual flights; verify the move scenario
 
 ## 5. Scoring table
 
 - [ ] 5.1 Build the scoring table (current lifter, plates, next lifters,
-      keyboard declare and judge, no lift reasons); verify the
-      after-judgment, keyboard and typed-reason scenarios
+      keyboard declare and judge, no lift reasons), for the laptop's platform only;
+      verify the after-judgment, keyboard, typed-reason,
+      athlete-of-another-platform and laptop-of-platform-2-breaks scenarios
 - [ ] 5.2 Show refusals with the translated rule and the head-judge override
       with name and reason; verify the refused-jump scenario
 - [ ] 5.3 Add corrections, retakes, appeals with appeals left, jury overrides,

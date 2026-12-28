@@ -10,13 +10,32 @@ record declarations and judgments, and fix mistakes.
 ### Requirement: Current lifter and next
 
 The scoring table SHALL show the current lifter, their attempt and load, the
-plates to load, and the next lifters for the selected day, platform, flight and
-lift.
+plates to load, and the next lifters for the selected day, flight and lift of the
+laptop's platform.
 
 #### Scenario: After a judgment
 
 - **WHEN** the current attempt is judged
 - **THEN** the screen moves to the next lifter in the computed order
+
+### Requirement: One platform per scoring table
+
+The scoring table SHALL record events only for athletes whose flight is on the
+laptop's platform. It SHALL refuse any other athlete and name their platform.
+Moving a flight to the laptop's platform SHALL let it record that flight.
+
+#### Scenario: Athlete of another platform
+
+- **WHEN** the laptop of platform 1 judges or declares an attempt of an athlete who
+  lifts on platform 2
+- **THEN** it is refused with a message naming platform 2, and the log does not
+  change
+
+#### Scenario: Laptop of platform 2 breaks
+
+- **WHEN** the last copy of platform 2's file is merged on platform 1's laptop and
+  the user moves flight C from platform 2 to platform 1
+- **THEN** the scoring table of platform 1 continues flight C with its attempts
 
 ### Requirement: Next flight preview
 
