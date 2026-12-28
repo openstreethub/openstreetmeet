@@ -18,6 +18,17 @@ rack height, dip bar width, and box height and distance.
 - **THEN** they are declared attempt 1 of each lift, validated against the
   rules, and count as the first declaration, not as a change
 
+### Requirement: Weigh-in on any laptop
+
+A laptop SHALL be able to register and weigh in athletes of every platform,
+openers included.
+
+#### Scenario: One weigh-in desk for two platforms
+
+- **WHEN** the laptop of platform 2 weighs in an athlete who lifts on platform 1,
+  and its file is opened on platform 1's laptop
+- **THEN** platform 1 can change the opener and judge it
+
 ### Requirement: Out-of-class warning
 
 The weigh-in page SHALL show at once when a bodyweight puts the athlete out of

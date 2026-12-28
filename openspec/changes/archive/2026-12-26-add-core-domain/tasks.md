@@ -104,28 +104,31 @@ Each slice delivers one behavior end to end through the public API of
       preset, Apply FNSL preset, Choices beyond the rulebooks, Preset reasons
       for the dip, Edit after preset
 
-## 9. Absolute ranking
+## 9. Ranking across classes
 
-- [ ] 9.1 Add `osl_domain` as a git dependency pinned to a revision with
-      default features off, and rank by `RawTotal` and by `Ris(Edition)`
+- [x] 9.1 Add `osl_domain` as a git dependency pinned to a revision with
+      default features off, and rank by `RawTotal` and by `Ris(RisEdition)`
       through `osl_domain::ris::compute`, refusing RIS for meets without all
       four lifts and skipping Mx athletes. Scenarios: Raw total formula, RIS
       ranking, Single-lift meet (RIS), Partial-total meet, Mx athlete; plus a
       test that a known athlete scores the same as `osl_domain`'s published
       Worlds 2023 fixture
+- [x] 9.2 Leave athletes without a bodyweight out of the rankings by class and
+      across classes, replacing the test that ranks them last at equal totals.
+      Scenarios: Athlete not weighed, Bodyweight entered late
 
 ## 10. Loading
 
-- [ ] 10.1 Compute belt and squat-bar plates and the closest makeable lower
+- [x] 10.1 Compute belt and squat-bar plates and the closest makeable lower
       load. Scenarios: every scenario in `specs/loading`
 
 ## 11. Reference competition
 
-- [ ] 11.1 Complete the mock competition fixture (two classes, a bomb-out, a
+- [x] 11.1 Complete the mock competition fixture (two classes, a bomb-out, a
       tie on total and bodyweight, a retake, a record bump, a won and a lost
       appeal, a guest, an out-of-class athlete) with hand-computed places; verify an integration
       test reproduces them
-- [ ] 11.2 Check every spec scenario is covered by a test; run
+- [x] 11.2 Check every spec scenario is covered by a test; run
       `cargo nextest run --workspace`,
       `cargo clippy --workspace --all-targets -- -D warnings` and
       `cargo fmt --all -- --check`; verify all pass
