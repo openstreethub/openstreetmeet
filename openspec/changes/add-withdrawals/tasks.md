@@ -7,7 +7,7 @@ Work each slice test-first: write one failing integration test per scenario in
 
 ## 1. Passed attempts
 
-- [ ] 1.1 Pass an attempt and undo it by declaring again, through the lifting
+- [x] 1.1 Pass an attempt and undo it by declaring again, through the lifting
       order, the proposed load and the declaration checks; verify the tests for
       Declared attempt passed, No load proposed after a pass, Attempt after a
       pass, Pass undone, Judged attempt passed and Load of a passed attempt

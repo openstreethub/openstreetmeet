@@ -103,6 +103,19 @@ fn orders_round_by_ascending_load() {
 }
 
 #[test]
+fn leaves_out_passed_attempt_until_declared_again() {
+    let squat = attempt(A, Lift::Squat, 3);
+    let passed = [
+        declared(squat, 180.0),
+        EventKind::AttemptPassed { attempt: squat },
+    ];
+    assert_eq!(order(Lift::Squat, passed.clone()), []);
+
+    let declared_again = passed.into_iter().chain([declared(squat, 185.0)]);
+    assert_eq!(order(Lift::Squat, declared_again), [squat]);
+}
+
+#[test]
 fn finishes_round_before_starting_next() {
     let order = order(
         Lift::Dip,

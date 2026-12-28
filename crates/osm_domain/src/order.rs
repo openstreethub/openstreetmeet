@@ -8,8 +8,8 @@ use crate::{Attempt, AttemptId, AttemptTable, Entry, EntryId, Flight, Lift, Orde
 /// Sorts the attempts by number, then load. Breaks ties with
 /// [`Rules::lifting_order_tie_breaks`], then athlete name and entry id.
 ///
-/// Leaves out attempts that are undeclared, already judged or numbered above
-/// [`Rules::attempts_per_lift`].
+/// Leaves out attempts that are undeclared, passed, already judged or numbered
+/// above [`Rules::attempts_per_lift`].
 #[must_use]
 pub fn lifting_order(
     entries: &[Entry],
