@@ -24,6 +24,8 @@ pub struct EventId {
     /// A number greater than that of every event in the log when this one was
     /// recorded.
     pub seq: u32,
+    /// The platform number of the laptop that recorded the event, which may not be
+    /// the platform the athlete lifts on.
     pub platform: u16,
 }
 
