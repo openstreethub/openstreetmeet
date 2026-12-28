@@ -9,8 +9,10 @@ athletes enter it themselves.
 ## What Changes
 
 - A tablet joins with a new athlete tablet role, approved by the table.
-- An athlete picks their name, types their personal code and declares, changes or
-  passes their next attempt.
+- An athlete, or their coach with the athlete's code, picks the name, types the
+  4-digit code and declares, changes or passes the next attempt. The code replaces
+  the QR code of FinalRep (FR §5c), since a browser needs HTTPS to use the camera.
+- The tablet is optional. Without it, the table types every load.
 - The same checks as at the table apply. Only the table can force a refused load.
 
 Out of scope: athletes' own phones, which would open the network to everyone;
@@ -26,12 +28,6 @@ changing openers.
 ### Modified Capabilities
 
 None.
-
-## Open Questions
-
-- Is a typed 4-digit code acceptable instead of the QR code FinalRep describes?
-  Scanning needs HTTPS, see `add-lan-server`.
-- Can a coach declare for their athlete with the athlete's code?
 
 ## Impact
 

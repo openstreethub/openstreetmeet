@@ -31,11 +31,6 @@ leave the platform.
 
 None.
 
-## Open Questions
-
-- Should the front referee's device also start the start timer? To decide in
-  `add-referee-devices`; here only the table starts it.
-
 ## Impact
 
 - `osm_domain`: rules and presets. The crate reads no clock: the app gives it the

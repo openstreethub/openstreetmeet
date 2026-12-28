@@ -42,6 +42,22 @@ OBS scenes can show different parts at the same time.
 - **WHEN** one source shows the current attempt and another the standings
 - **THEN** each shows only its part and both stay up to date
 
+### Requirement: Color and logo
+
+The organizer SHALL be able to choose a main color and a logo for the overlay. They
+SHALL be stored with the meet and work without internet. Text SHALL stay readable
+whatever the color, and good lift and no lift SHALL keep their own look.
+
+#### Scenario: Light color
+
+- **WHEN** the organizer picks a pale yellow
+- **THEN** the text on it is dark and readable
+
+#### Scenario: No choice made
+
+- **WHEN** the organizer sets no color and no logo
+- **THEN** the overlay uses the neutral style and shows no empty space for a logo
+
 ### Requirement: Clean on stream
 
 The overlay SHALL never show an error, a refusal or private data. When it loses

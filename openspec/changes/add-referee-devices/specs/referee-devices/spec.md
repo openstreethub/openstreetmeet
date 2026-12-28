@@ -2,21 +2,27 @@
 
 ## Purpose
 
-Lets the three referees vote from their own device, while the table keeps the
-last word on what is recorded.
+Lets the referees vote from their own device and shows the result at once, while
+the table can still correct it.
 
 ## ADDED Requirements
 
 ### Requirement: Referee positions
 
-A device SHALL join as left, front or right referee, with a code that works once
-and the approval of the table. A position SHALL belong to one device at a time.
-The table SHALL be able to give a position to another device during the meet.
+With three referees, a device SHALL join as left, front or right referee, and with
+one referee as front only. It SHALL need a code that works once and the approval of
+the table. A position SHALL belong to one device at a time. The table SHALL be able
+to give a position to another device during the meet.
 
 #### Scenario: Position already taken
 
 - **WHEN** a second device asks for the front position
 - **THEN** the table is asked whether it replaces the first one
+
+#### Scenario: Meet with one referee
+
+- **WHEN** the rules set one referee
+- **THEN** only the front position can be joined and its vote gives the result
 
 #### Scenario: Phone battery empty
 
@@ -27,12 +33,13 @@ The table SHALL be able to give a position to another device during the meet.
 ### Requirement: Voting
 
 A referee SHALL vote white, or red with one of the reasons the rules offer for the
-lift. The page SHALL show the athlete, the lift and the load. A referee SHALL be
-able to change their vote until the three votes are in.
+lift. When the rules do not require a reason, the referee MAY leave it out. The page
+SHALL show the athlete, the lift and the load. A referee SHALL be able to change
+their vote until the last vote is in.
 
 #### Scenario: Red without a reason
 
-- **WHEN** a referee picks red and no reason
+- **WHEN** the rules require a reason and a referee picks red without one
 - **THEN** the vote is not sent and the page asks for the reason
 
 #### Scenario: Wrong button
@@ -45,7 +52,7 @@ able to change their vote until the three votes are in.
 
 A vote SHALL count only for the attempt that was on the referee's screen. The
 laptop SHALL refuse a vote that arrives once that attempt is no longer current or
-is already judged.
+is already judged, unless the table asked for a new vote on it.
 
 #### Scenario: Late vote
 
@@ -54,32 +61,38 @@ is already judged.
 
 ### Requirement: Votes hidden until all are in
 
-Until the three votes are in, every screen SHALL show only who has voted, never a
+Until every vote is in, every screen SHALL show only who has voted, never a
 vote. This SHALL include the scoring table and the other referees.
 
 #### Scenario: Two votes in
 
-- **WHEN** two referees have voted
+- **WHEN** two of the three referees have voted
 - **THEN** the table sees who is missing and no color
 
-### Requirement: Confirmation by the table
+### Requirement: Result shown at once
 
-Once the three votes are in, the table SHALL see them with the result given by the
-voting rule. It SHALL confirm with one key, ask for a new vote, or enter a result
-by hand. The attempt SHALL be judged, and the votes shown to the audience, only
-once confirmed.
+When the last vote arrives, the app SHALL judge the attempt with the voting rule,
+save it with its votes, then show the result and the votes on every screen, with no
+action of the table.
 
-#### Scenario: Votes confirmed
+#### Scenario: Last vote in
 
-- **WHEN** two whites and one red are in, the rule gives a good lift, and the table
-  confirms
-- **THEN** the attempt is a good lift, its three votes are kept and the audience
-  sees them
+- **WHEN** two whites and one red are in and the rule gives a good lift
+- **THEN** the attempt is judged a good lift, its three votes are kept, and the
+  audience sees them without any action of the table
 
-#### Scenario: New vote
+### Requirement: Votes corrected by the table
 
-- **WHEN** the table asks for a new vote
-- **THEN** the three votes are cleared and the attempt has no result
+The table SHALL be able to correct a result given by votes, or to ask the referees
+to vote again on an attempt already judged. The result SHALL stay until the new
+votes are all in. The log SHALL keep the first result and the correction.
+
+#### Scenario: Wrong vote by mistake
+
+- **WHEN** a referee pressed red by mistake, the audience saw a no lift, and the
+  table asks for a new vote that gives a good lift
+- **THEN** the attempt reads good lift on every screen that shows it, and the log
+  holds both results with their votes
 
 ### Requirement: Judging without the devices
 
@@ -91,9 +104,26 @@ received.
 - **WHEN** the network fails before the last vote
 - **THEN** the table enters the result by hand and the meet continues
 
+### Requirement: Start timer from the front device
+
+The device of the front referee SHALL be able to start the start timer of the
+current attempt. The table SHALL still be able to start, stop and reset it. When
+both start it, the first start SHALL count.
+
+#### Scenario: Platform ready
+
+- **WHEN** the front referee starts the timer from their device
+- **THEN** the countdown runs on the scoring table and the audience view
+
+#### Scenario: Both press start
+
+- **WHEN** the table starts the timer 1 second after the front referee
+- **THEN** the countdown is not started again
+
 ### Requirement: Appeal warning
 
-The rules SHALL set for which votes an appeal is admissible, and MAY set none.
+The rules SHALL set for how many reds an appeal is admissible, and MAY set no limit.
+A no lift reason MAY hold its own number, used when a red holds that reason.
 When an attempt's votes make an appeal inadmissible, the app SHALL say why and
 SHALL still let the officials record it. Without votes, it SHALL not warn.
 
@@ -102,6 +132,19 @@ SHALL still let the officials record it. Without votes, it SHALL not warn.
 - **WHEN** an appeal is recorded for an attempt with three reds, with the FinalRep
   preset
 - **THEN** the table is warned and can still record the appeal
+
+### Requirement: Appeal limits of the presets
+
+The FinalRep 2027.1 preset SHALL admit an appeal with one red, and with two when one
+of them is for shoulder depth in the dip, or for lockout or depth in the squat
+(FR §4.1f). The FNSL March 2026 preset SHALL admit one with one or two reds
+(FNSL §10.2).
+
+#### Scenario: Two reds in the squat
+
+- **WHEN** an appeal is recorded for a squat with one red for "Depth" and one for
+  "Foot movement", with the FinalRep preset
+- **THEN** the table is not warned
 
 ### Requirement: Screen kept on
 

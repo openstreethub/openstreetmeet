@@ -10,14 +10,19 @@ rules as at the table.
 ### Requirement: Personal code
 
 Each athlete SHALL get a personal code of 4 digits at weigh-in, unique in the
-meet. The table SHALL be able to show it again or replace it. An athlete SHALL
-declare only for themselves. After 5 wrong codes for an athlete, the tablet SHALL
-refuse that athlete for one minute.
+meet. The table SHALL be able to show it again or replace it. A code SHALL open only
+its athlete's attempts, whoever types it. After 5 wrong codes for an athlete, the
+tablet SHALL refuse that athlete for one minute.
 
 #### Scenario: Another athlete's name
 
 - **WHEN** someone picks an athlete and types a wrong code
 - **THEN** nothing can be declared for that athlete
+
+#### Scenario: Coach with the code
+
+- **WHEN** a coach picks their athlete and types the athlete's code
+- **THEN** they can declare that athlete's next attempt
 
 #### Scenario: Forgotten code
 

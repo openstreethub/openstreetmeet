@@ -10,9 +10,11 @@ result by hand on top of the video.
 - The laptop serves a transparent page that OBS adds as a browser source.
 - The page has parts that can each be shown or hidden: current attempt, result,
   standings, next lifters.
+- The organizer can choose a main color and add a logo.
 - OBS opens it with a link made in the app, since it cannot type a join code.
 
-Out of scope: controlling OBS, video replay, sending the stream, sponsor logos.
+Out of scope: controlling OBS, video replay, sending the stream, custom styles, a
+delay to match a delayed video.
 
 ## Capabilities
 
@@ -23,11 +25,6 @@ Out of scope: controlling OBS, video replay, sending the stream, sponsor logos.
 ### Modified Capabilities
 
 None.
-
-## Open Questions
-
-- Is one neutral style enough, or must organizers choose colors and add a logo?
-- Does the overlay need a delay, to match a delayed video?
 
 ## Impact
 
