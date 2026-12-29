@@ -80,6 +80,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build the installers
         working-directory: apps/desktop
+        # PowerShell, the default on Windows, drops the `--` before the Cargo arguments.
+        shell: bash
         run: pnpm tauri build --target ${{ matrix.target }} -- --locked
       - uses: actions/upload-artifact@v7
         with:
