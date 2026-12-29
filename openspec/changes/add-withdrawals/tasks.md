@@ -15,7 +15,7 @@ Work each slice test-first: write one failing integration test per scenario in
 
 ## 2. Withdrawal
 
-- [ ] 2.1 Withdraw an athlete and undo it, through the lifting order and the
+- [x] 2.1 Withdraw an athlete and undo it, through the lifting order and the
       declaration checks; verify the tests for Injured before the last squat,
       Injured before the squat, Declaration after a withdrawal, Withdrawn athlete
       forced and Withdrawal undone

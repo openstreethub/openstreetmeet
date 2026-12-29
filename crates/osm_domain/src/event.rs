@@ -162,6 +162,15 @@ pub enum EventKind {
         judgment: Judgment,
         decision: Override,
     },
+    /// The athlete left the meet.
+    ///
+    /// To undo it, record an [`EventKind::WithdrawalUndone`].
+    Withdrawn {
+        entry: EntryId,
+        reason: Option<String>,
+    },
+    /// The table brought a withdrawn athlete back, with the loads they declared.
+    WithdrawalUndone { entry: EntryId },
     /// The organizer changed the rules during the meet.
     RulesChanged {
         /// The complete rules from now on.
@@ -195,11 +204,29 @@ pub struct Attempt {
     pub needs_review: bool,
 }
 
-/// The current state of every attempt of a meet.
+/// Whether an athlete is still competing.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AthleteStatus {
+    /// Whether the athlete left the meet.
+    pub withdrawn: bool,
+}
+
+impl AthleteStatus {
+    /// Returns whether the athlete can no longer lift.
+    #[must_use]
+    pub const fn is_out(self) -> bool {
+        self.withdrawn
+    }
+}
+
+/// The current state of every attempt and athlete of a meet.
 ///
 /// Call [`Meet::attempts`](crate::Meet::attempts) to compute it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct AttemptTable(HashMap<AttemptId, Attempt>);
+pub struct AttemptTable {
+    attempts: HashMap<AttemptId, Attempt>,
+    athletes: HashMap<EntryId, AthleteStatus>,
+}
 
 impl AttemptTable {
     pub(crate) fn from_events(entries: &[Entry], initial_rules: &Rules, events: &[Event]) -> Self {
@@ -221,7 +248,7 @@ impl AttemptTable {
     fn apply(&mut self, entries: &[Entry], rules: &Rules, event: &Event) {
         match &event.kind {
             EventKind::Declared(declaration) | EventKind::DeclarationForced { declaration, .. } => {
-                let attempt = self.0.entry(declaration.attempt).or_default();
+                let attempt = self.attempts.entry(declaration.attempt).or_default();
                 attempt.load = Some(declaration.load);
                 attempt.targets_record = declaration.targets_record;
                 attempt.skipped = false;
@@ -229,18 +256,18 @@ impl AttemptTable {
                 attempt.needs_review = false;
             }
             EventKind::LoadCorrected { attempt, load } => {
-                self.0.entry(*attempt).or_default().load = Some(*load);
+                self.attempts.entry(*attempt).or_default().load = Some(*load);
             }
             EventKind::AttemptSkipped { attempt } => {
-                let attempt = self.0.entry(*attempt).or_default();
+                let attempt = self.attempts.entry(*attempt).or_default();
                 attempt.load = None;
                 attempt.targets_record = false;
                 attempt.skipped = true;
                 attempt.needs_review = false;
             }
             EventKind::Judged { attempt, judgment } => {
-                let load = raised_load(entries, rules, &self.0, *attempt);
-                let attempt = self.0.entry(*attempt).or_default();
+                let load = raised_load(entries, rules, &self.attempts, *attempt);
+                let attempt = self.attempts.entry(*attempt).or_default();
                 if attempt.judgment.is_none() {
                     attempt.load = load;
                 }
@@ -249,10 +276,10 @@ impl AttemptTable {
                 attempt.needs_review = false;
             }
             EventKind::JudgmentCorrected { attempt, judgment } => {
-                self.0.entry(*attempt).or_default().judgment = Some(judgment.clone());
+                self.attempts.entry(*attempt).or_default().judgment = Some(judgment.clone());
             }
             EventKind::RetakeGranted { attempt, .. } => {
-                let attempt = self.0.entry(*attempt).or_default();
+                let attempt = self.attempts.entry(*attempt).or_default();
                 attempt.judgment = None;
                 attempt.judged_at = None;
             }
@@ -260,18 +287,24 @@ impl AttemptTable {
                 if *granted {
                     self.apply_ruling(*attempt, Judgment::GoodLift);
                 } else {
-                    self.0.entry(*attempt).or_default().rejected_appeals += 1;
+                    self.attempts.entry(*attempt).or_default().rejected_appeals += 1;
                 }
             }
             EventKind::JudgmentOverridden {
                 attempt, judgment, ..
             } => self.apply_ruling(*attempt, judgment.clone()),
+            EventKind::Withdrawn { entry, .. } => {
+                self.athletes.entry(*entry).or_default().withdrawn = true;
+            }
+            EventKind::WithdrawalUndone { entry } => {
+                self.athletes.entry(*entry).or_default().withdrawn = false;
+            }
             EventKind::RulesChanged { .. } => {}
         }
     }
 
     fn apply_ruling(&mut self, id: AttemptId, ruling: Judgment) {
-        let attempt = self.0.entry(id).or_default();
+        let attempt = self.attempts.entry(id).or_default();
         let was_good = attempt.judgment == Some(Judgment::GoodLift);
         let is_good = ruling == Judgment::GoodLift;
         attempt.judgment = Some(ruling);
@@ -285,7 +318,7 @@ impl AttemptTable {
     }
 
     fn next_declared(&mut self, id: AttemptId) -> Option<&mut Attempt> {
-        self.0
+        self.attempts
             .iter_mut()
             .filter(|(other, attempt)| {
                 other.entry == id.entry
@@ -299,20 +332,26 @@ impl AttemptTable {
 
     fn raise_pending_records(&mut self, entries: &[Entry], rules: &Rules) {
         let raised: Vec<_> = self
-            .0
+            .attempts
             .iter()
             .filter(|(_, attempt)| attempt.judgment.is_none())
-            .map(|(&id, _)| (id, raised_load(entries, rules, &self.0, id)))
+            .map(|(&id, _)| (id, raised_load(entries, rules, &self.attempts, id)))
             .collect();
         for (id, load) in raised {
-            self.0.entry(id).or_default().load = load;
+            self.attempts.entry(id).or_default().load = load;
         }
     }
 
     /// Returns the state of an attempt.
     #[must_use]
     pub fn get(&self, id: AttemptId) -> Attempt {
-        self.0.get(&id).cloned().unwrap_or_default()
+        self.attempts.get(&id).cloned().unwrap_or_default()
+    }
+
+    /// Returns whether an athlete is still competing.
+    #[must_use]
+    pub fn status(&self, entry: EntryId) -> AthleteStatus {
+        self.athletes.get(&entry).copied().unwrap_or_default()
     }
 
     pub(crate) fn previous_attempt(&self, attempt: AttemptId) -> Option<Attempt> {
@@ -347,7 +386,7 @@ impl AttemptTable {
     #[must_use]
     pub fn appeals_left(&self, entry: EntryId, rules: &Rules) -> usize {
         let rejected: usize = self
-            .0
+            .attempts
             .iter()
             .filter(|(id, _)| id.entry == entry)
             .map(|(_, attempt)| attempt.rejected_appeals)
@@ -372,7 +411,7 @@ impl AttemptTable {
     }
 
     fn good_lifts(&self, entry: EntryId, lift: Lift) -> impl Iterator<Item = &Attempt> {
-        self.0
+        self.attempts
             .iter()
             .filter(move |(id, attempt)| {
                 id.entry == entry && id.lift == lift && attempt.judgment == Some(Judgment::GoodLift)

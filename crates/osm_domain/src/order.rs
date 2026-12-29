@@ -9,7 +9,8 @@ use crate::{Attempt, AttemptId, AttemptTable, Entry, EntryId, Flight, Lift, Orde
 /// [`Rules::lifting_order_tie_breaks`], then athlete name and entry id.
 ///
 /// Leaves out attempts that are undeclared, skipped, already judged or numbered
-/// above [`Rules::attempts_per_lift`].
+/// above [`Rules::attempts_per_lift`], and athletes who are
+/// [out](crate::AthleteStatus::is_out).
 #[must_use]
 pub fn lifting_order(
     entries: &[Entry],
@@ -29,6 +30,7 @@ pub fn lifting_order(
         let round: Vec<_> = entries
             .iter()
             .filter(|entry| entry.flight == Some(flight))
+            .filter(|entry| !attempts.status(entry.id).is_out())
             .map(|entry| (entry, attempts.get(attempt_id(entry.id))))
             .collect();
 
