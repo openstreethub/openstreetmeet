@@ -22,7 +22,7 @@ Work each slice test-first: write one failing integration test per scenario in
 
 ## 3. Disqualification
 
-- [ ] 3.1 Disqualify an athlete and reverse it, through the lifting order, total
+- [x] 3.1 Disqualify an athlete and reverse it, through the lifting order, total
       and rankings; verify the tests for Disqualified for conduct, Disqualification
       without a reason, Disqualification reversed and Disqualified athlete in the
       results, plus a unit test that undoing a withdrawal keeps a disqualification

@@ -171,6 +171,12 @@ pub enum EventKind {
     },
     /// The table brought a withdrawn athlete back, with the loads they declared.
     WithdrawalUndone { entry: EntryId },
+    /// The officials disqualified the athlete.
+    ///
+    /// To reverse it, record an [`EventKind::DisqualificationReversed`].
+    Disqualified { entry: EntryId, decision: Override },
+    /// The officials reversed a disqualification.
+    DisqualificationReversed { entry: EntryId, decision: Override },
     /// The organizer changed the rules during the meet.
     RulesChanged {
         /// The complete rules from now on.
@@ -209,13 +215,15 @@ pub struct Attempt {
 pub struct AthleteStatus {
     /// Whether the athlete withdrew from the meet.
     pub withdrawn: bool,
+    /// Whether the officials disqualified the athlete.
+    pub disqualified: bool,
 }
 
 impl AthleteStatus {
     /// Returns whether the athlete can no longer lift.
     #[must_use]
     pub const fn is_out(self) -> bool {
-        self.withdrawn
+        self.withdrawn || self.disqualified
     }
 }
 
@@ -299,6 +307,12 @@ impl AttemptTable {
             EventKind::WithdrawalUndone { entry } => {
                 self.athletes.entry(*entry).or_default().withdrawn = false;
             }
+            EventKind::Disqualified { entry, .. } => {
+                self.athletes.entry(*entry).or_default().disqualified = true;
+            }
+            EventKind::DisqualificationReversed { entry, .. } => {
+                self.athletes.entry(*entry).or_default().disqualified = false;
+            }
             EventKind::RulesChanged { .. } => {}
         }
     }
@@ -370,9 +384,13 @@ impl AttemptTable {
             .max()
     }
 
-    /// Returns the total of an athlete, or `None` if a lift has no good attempt.
+    /// Returns the total of an athlete, or `None` if a lift has no good attempt
+    /// or the athlete is disqualified.
     #[must_use]
     pub fn total(&self, entry: EntryId, format: &Format) -> Option<Mass> {
+        if self.status(entry).disqualified {
+            return None;
+        }
         format
             .lifts()
             .iter()
