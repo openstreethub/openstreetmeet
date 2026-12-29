@@ -125,7 +125,9 @@ Athletes on different platforms SHALL tie on this criterion.
 Out-of-class athletes, guests and athletes without a bodyweight SHALL appear in
 results with their lifts and total and SHALL hold no place in any ranking. An
 athlete without a bodyweight SHALL have no RIS score. Entering their bodyweight
-later SHALL rank them like any other athlete.
+later SHALL rank them like any other athlete. A disqualified athlete SHALL appear in
+results with their attempts, and SHALL hold no total, no RIS score and no place in
+any ranking.
 
 #### Scenario: Guest with best total
 
@@ -144,3 +146,9 @@ later SHALL rank them like any other athlete.
 - **WHEN** an athlete without a bodyweight has the best total of the class and
   is then weighed within their class
 - **THEN** they take first place
+
+#### Scenario: Disqualified athlete in the results
+
+- **WHEN** an athlete with a good lift in every movement is disqualified
+- **THEN** their attempts are shown, and they have no total, no RIS score and no
+  place in their class or across classes
