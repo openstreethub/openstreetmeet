@@ -2,7 +2,7 @@
 
 ## Why
 
-OpenStreetMeet has no public page: an organizer who hears about it lands on a
+OpenStreetmeet has no public page: an organizer who hears about it lands on a
 GitHub repository and has to find the right installer in a release list. A
 small site at openstreetmeet.org tells them what the app does and gives them
 the installer for their computer.

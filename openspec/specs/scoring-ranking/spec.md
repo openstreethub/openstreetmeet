@@ -52,7 +52,7 @@ score as openstreetlifting.org for the same total, bodyweight, sex and edition.
 #### Scenario: RIS ranking
 
 - **WHEN** the ranking across classes uses RIS 2026
-- **THEN** each athlete's score equals the OpenStreetLifting RIS 2026 score and
+- **THEN** each athlete's score equals the OpenStreetlifting RIS 2026 score and
   athletes are ranked by it, descending
 
 ### Requirement: RIS applies to full-total men and women only

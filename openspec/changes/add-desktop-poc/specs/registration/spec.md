@@ -3,7 +3,7 @@
 ## Purpose
 
 Gets athletes into the meet, by hand, from a spreadsheet, or linked to their
-OpenStreetLifting identity so results attach to the right person.
+OpenStreetlifting identity so results attach to the right person.
 
 ## ADDED Requirements
 
@@ -35,17 +35,17 @@ Invalid rows SHALL be listed with the reason and SHALL not be imported.
 - **WHEN** a CSV row names a weight class the meet does not define
 - **THEN** that row is reported with the reason and the other rows are imported
 
-### Requirement: OpenStreetLifting search
+### Requirement: OpenStreetlifting search
 
-When online, the user SHALL search OpenStreetLifting athletes by name and link
+When online, the user SHALL search OpenStreetlifting athletes by name and link
 an entry to an athlete, filling first name, last name, sex and country. The date
-of birth SHALL be entered by hand, since OpenStreetLifting does not publish it.
+of birth SHALL be entered by hand, since OpenStreetlifting does not publish it.
 Offline, the search SHALL be unavailable and say why.
 
 #### Scenario: Link an athlete
 
 - **WHEN** the user searches "Huynh" and picks a result
-- **THEN** the entry stores the athlete's OpenStreetLifting slug, name, sex and
+- **THEN** the entry stores the athlete's OpenStreetlifting slug, name, sex and
   country, and the form asks for the date of birth
 
 #### Scenario: Offline
@@ -56,7 +56,7 @@ Offline, the search SHALL be unavailable and say why.
 ### Requirement: Refusal of publication
 
 The user SHALL be able to mark an athlete who refuses to have their name published
-on OpenStreetLifting, at registration or later. It SHALL not change their place in
+on OpenStreetlifting, at registration or later. It SHALL not change their place in
 the meet.
 
 #### Scenario: Athlete objects at weigh-in
