@@ -2,7 +2,7 @@
 
 ## 1. App skeleton
 
-- [ ] 1.1 Create `apps/desktop` with Tauri 2 and Svelte 5 depending on
+- [x] 1.1 Create `apps/desktop` with Tauri 2 and Svelte 5 depending on
       `crates/osm_domain`, with Vitest and Testing Library set up; verify
       `cargo tauri dev` opens a window on Linux and a sample component test
       passes

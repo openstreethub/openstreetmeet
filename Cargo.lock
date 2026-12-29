@@ -2024,6 +2024,7 @@ dependencies = [
 name = "osm_desktop"
 version = "0.2.0"
 dependencies = [
+ "osm_domain",
  "tauri",
  "tauri-build",
 ]
