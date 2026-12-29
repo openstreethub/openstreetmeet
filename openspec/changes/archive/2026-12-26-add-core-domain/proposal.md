@@ -2,11 +2,11 @@
 
 ## Why
 
-OpenStreetMeet is the software volunteers use on competition day to run a
+OpenStreetmeet is the software volunteers use on competition day to run a
 Streetlifting meet without internet: set up the meet, weigh athletes, run the
-scoring table, and if they want, send results to OpenStreetLifting.
+scoring table, and if they want, send results to OpenStreetlifting.
 
-The closest existing tool, OpenLifter, is built for powerlifting. OpenStreetMeet
+The closest existing tool, OpenLifter, is built for powerlifting. OpenStreetmeet
 takes it as a reference for navigation and screen flow only; every rule is
 specified on its own in this change's specs.
 
@@ -17,7 +17,7 @@ and between meets. So the answers must come from one place, tested before any
 screen exists. That is why this first change builds no app: only a Rust
 library that computes them from the meet's rules and the attempts entered so
 far, with no files, network or UI. The library is called `osm_domain`, like
-OpenStreetLifting's `osl_*` crates. The desktop app (`add-desktop-poc`) then
+OpenStreetlifting's `osl_*` crates. The desktop app (`add-desktop-poc`) then
 only displays what the library returns.
 
 The organizer controls the rule values as data. The FinalRep 2027.1 and FNSL
@@ -25,7 +25,7 @@ March 2026 rulebooks are references: they show which rules a meet needs and
 supply preset values. The library does not depend on either.
 
 The repository is empty, so this change also sets up the Cargo workspace, CI
-and releases, reusing OpenStreetLifting's setup so both projects work the same
+and releases, reusing OpenStreetlifting's setup so both projects work the same
 way.
 
 ## What Changes
@@ -44,11 +44,11 @@ way.
 - Built in vertical slices, test-first: every spec scenario has an integration
   test, internals have unit tests, and a reference mock competition with
   hand-computed results grows with each slice.
-- Repository tooling adapted from OpenStreetLifting: Rust CI, commitlint,
+- Repository tooling adapted from OpenStreetlifting: Rust CI, commitlint,
   release-please and Renovate.
 
 Out of scope: file I/O, Tauri, Svelte UI, CSV import and export,
-OpenStreetLifting search, the LAN server, attempt timers, appeal deadlines and
+OpenStreetlifting search, the LAN server, attempt timers, appeal deadlines and
 fees, meets loaded with pound plates.
 
 ## Capabilities
@@ -73,10 +73,10 @@ None.
 ## Impact
 
 - New crate `crates/osm_domain`, no dependency on Tauri or any I/O. Dependencies:
-  `chrono`, `rust_decimal`, `thiserror`, and `osl_domain` from OpenStreetLifting
+  `chrono`, `rust_decimal`, `thiserror`, and `osl_domain` from OpenStreetlifting
   (git dependency) for the RIS formula.
-- Shares scoring knowledge with OpenStreetLifting: a RIS constants refit lands
-  in `osl_domain` and reaches OpenStreetMeet with a dependency bump.
+- Shares scoring knowledge with OpenStreetlifting: a RIS constants refit lands
+  in `osl_domain` and reaches OpenStreetmeet with a dependency bump.
 - AGPLv3. No rule logic is ported from OpenLifter; it is a reference for
   navigation and UX only.
 - The desktop app (next change) consumes this crate.

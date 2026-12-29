@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Makes the athletes of OpenStreetLifting searchable at a venue without internet.
+Makes the athletes of OpenStreetlifting searchable at a venue without internet.
 
 ## ADDED Requirements
 
@@ -23,7 +23,7 @@ A failed or damaged download SHALL keep the previous archive.
 - **WHEN** a download is finished
 - **THEN** the laptop holds no attempt and no bodyweight from the archive
 
-#### Scenario: Athlete removed from OpenStreetLifting
+#### Scenario: Athlete removed from OpenStreetlifting
 
 - **WHEN** an athlete's name was removed and the app downloads the new archive
 - **THEN** the search no longer finds that name

@@ -18,7 +18,7 @@ exporting results, and that they can still read in a venue with no internet.
   6. Fix a mistake: corrections, retakes, appeals and jury overrides
   7. Run two platforms, one laptop each, and merge their files
   8. Backups, the second backup folder, and how to recover after a crash
-  9. Results and export to OpenStreetLifting, with guests and athletes who refuse
+  9. Results and export to OpenStreetlifting, with guests and athletes who refuse
      publication
 - A quick start page that runs a small practice meet from start to finish.
 - Search, and a printable version of the whole guide to take to the venue.

@@ -22,7 +22,7 @@ in its own file and SHALL never change the existing meet.
 ### Requirement: Rehearsal is marked
 
 Every screen, view and printed sheet of a rehearsal SHALL say that it is a
-rehearsal. A rehearsal SHALL not be exported for OpenStreetLifting and SHALL not
+rehearsal. A rehearsal SHALL not be exported for OpenStreetlifting and SHALL not
 be merged with a real meet.
 
 #### Scenario: Rehearsal opened on the day
@@ -32,5 +32,5 @@ be merged with a real meet.
 
 #### Scenario: Export refused
 
-- **WHEN** the user tries to export a rehearsal for OpenStreetLifting
+- **WHEN** the user tries to export a rehearsal for OpenStreetlifting
 - **THEN** the app refuses and says why

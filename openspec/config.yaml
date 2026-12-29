@@ -2,7 +2,7 @@ schema: spec-driven
 skillsScope: project
 
 context: |
-  The app runs a streetlifting competition with no internet. Every requirement must hold offline; online features (OpenStreetLifting athlete search) degrade to manual entry.
+  The app runs a streetlifting competition with no internet. Every requirement must hold offline; online features (OpenStreetlifting athlete search) degrade to manual entry.
   A crash, power cut or app close must lose no judged or declared attempt.
   Ship on Windows, macOS and Linux.
   Every user-facing string goes through i18n (en, fr, de, it, pl, as on openstreetlifting.org).

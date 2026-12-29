@@ -21,7 +21,7 @@ See proposal.md for the motivation. The constraints that shape the approach:
 
 **Non-Goals:**
 
-- Sharing UI components with the app or OpenStreetLifting. Three pages do not
+- Sharing UI components with the app or OpenStreetlifting. Three pages do not
   justify a shared package.
 
 ## Decisions
@@ -29,12 +29,12 @@ See proposal.md for the motivation. The constraints that shape the approach:
 **Astro.** It renders to HTML with no JavaScript by default, which suits three
 mostly static pages, and its documentation theme Starlight covers
 `add-docs-site`, so both sites share one toolchain. Alternative: SvelteKit with
-the static adapter, as the app and OpenStreetLifting use Svelte 5. It would
+the static adapter, as the app and OpenStreetlifting use Svelte 5. It would
 allow reusing their components, and becomes the better choice if the site needs
 live rankings or accounts; the docs would then need a second toolchain.
 
 **Own package in `apps/website`.** It has its own `package.json` and pnpm
-lockfile, like OpenStreetLifting's `frontend`. A pnpm workspace can come when
+lockfile, like OpenStreetlifting's `frontend`. A pnpm workspace can come when
 two packages share code.
 
 **Read releases at build time.** The build calls the GitHub releases API, keeps

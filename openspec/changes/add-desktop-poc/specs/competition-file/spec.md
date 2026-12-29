@@ -183,7 +183,7 @@ recorded, whatever the platform numbers and the laptops' clocks.
 
 ### Requirement: Works offline
 
-Every feature except the OpenStreetLifting athlete search SHALL work with no
+Every feature except the OpenStreetlifting athlete search SHALL work with no
 network.
 
 #### Scenario: No network at the venue

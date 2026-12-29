@@ -20,7 +20,7 @@ happened. Results also need to tell a disqualification from a bomb-out.
 - Each of these is an event in the log.
 
 An athlete who never shows up is withdrawn like any other. The export to
-OpenStreetLifting writes `no_show` for a withdrawn athlete with no judged attempt.
+OpenStreetlifting writes `no_show` for a withdrawn athlete with no judged attempt.
 
 Out of scope: that export, the screens for these actions, the declaration timer,
 and athletes without a bodyweight.
