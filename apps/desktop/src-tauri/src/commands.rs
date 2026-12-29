@@ -1,4 +1,4 @@
-//! Commands the page can call.
+//! Commands the UI can call.
 //!
 //! To add one, write a function with `#[tauri::command]` here, list it in
 //! `generate_handler!` in `main.rs`, and give it a typed function in
