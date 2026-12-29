@@ -11,7 +11,7 @@ happened. Results also need to tell a disqualification from a bomb-out.
 
 - The table can skip an attempt. It leaves the lifting order and gets no
   proposed load, unlike an attempt not declared yet.
-- The table can withdraw an athlete from the meet, and undo it. The athlete keeps
+- The table can withdraw an athlete from the meet, and reverse it. The athlete keeps
   their results, and their place if their total is complete.
 - The officials can disqualify an athlete, and reverse it, with a name and a
   reason. The athlete keeps their attempts but holds no total and no place.

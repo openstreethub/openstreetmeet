@@ -11,7 +11,7 @@ before an event is recorded. See `proposal.md` for the motivation.
 
 **Goals:**
 
-- Withdrawal and disqualification can be undone without losing a declaration.
+- Withdrawal and disqualification can be reversed without losing a declaration.
 - The signatures of `lifting_order`, `class_places` and `validate_declaration`
   stay the same.
 
@@ -37,14 +37,20 @@ must not clear the other. Alternative: a field on `Entry`; rejected, entries are
 not in the log, so the change would leave no history.
 
 **Declarations are hidden, not deleted.** The fold keeps the loads of an athlete
-who is out. The lifting order leaves the athlete out, so undoing the event
+who is out. The lifting order leaves the athlete out, so reversing the event
 restores their loads with no other work. Alternative: skip every remaining
-attempt; rejected, undoing would lose the loads.
+attempt; rejected, reversing would lose the loads.
 
 **Events.** `Withdrawn { entry, reason: Option<String> }`,
-`WithdrawalUndone { entry }`, `Disqualified { entry, decision: Override }` and
+`WithdrawalReversed { entry }`, `Disqualified { entry, decision: Override }` and
 `DisqualificationReversed { entry, decision: Override }`. `Override` already
 requires a name and a reason.
+
+**One suffix per meaning.** `…Corrected` replaces a mistyped value, `…Reversed`
+cancels an earlier event and brings back what was there before, and `…Forced` or
+`…Overridden` is an official going against the normal result. Alternative: one
+`Reversed { event }` for every event; rejected, only two events need it, and the
+name and reason would no longer be required by the type.
 
 **`total` returns `None` for a disqualified athlete.** Rankings use it, so they
 need no check of their own. `best_lift` still returns the lifts for display.
@@ -55,7 +61,7 @@ disqualification undoes them and a reversal brings them back. A judged attempt
 keeps its load, as after a corrected judgment.
 
 **Refusals.** `validate_declaration` gains `RuleViolation::AthleteOut`, which the
-head judge cannot force: the withdrawal or disqualification must be undone
+head judge cannot force: the withdrawal or disqualification must be reversed
 first. A new `validate_skip` refuses a judged attempt, and a new
 `validate_load_correction` refuses a skipped one.
 
@@ -67,7 +73,7 @@ itself does not count.
 
 - [A 3rd squat is skipped by mistake when the athlete has no change left] → The
   head judge can force the declaration, with a name and a reason.
-- [A withdrawal is undone after the round has gone past the athlete's load] → The
+- [A withdrawal is reversed after the round has gone past the athlete's load] → The
   load is restored as it was, without a new check. The athlete comes first in the
   order, and the table declares again or skips. Too rare for a rule of its own.
 - [An athlete is withdrawn on one platform's laptop and restored on another's] →
