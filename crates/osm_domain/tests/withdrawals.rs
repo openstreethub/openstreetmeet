@@ -7,7 +7,8 @@ use common::rules;
 use osm_domain::{
     AthleteStatus, AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId, EventKind,
     Flight, Judgment, Lift, Mass, Override, RankingFormula, RisEdition, RuleViolation, Rules, Sex,
-    WeightClass, class_places, cross_class_places, lifting_order, validate_declaration,
+    WeightClass, class_places, cross_class_places, lifting_order, proposed_load,
+    validate_declaration,
 };
 
 const ATHLETE: EntryId = EntryId(1);
@@ -251,6 +252,20 @@ fn takes_disqualified_athlete_out_of_lifting_order() {
         validate_declaration(&[entry()], &attempts, &rules(FULL_TOTAL), squat),
         Err(RuleViolation::AthleteOut)
     );
+}
+
+#[test]
+fn proposes_nothing_when_athlete_is_out() {
+    let second_dip = declaration(Lift::Dip, 2, 0).attempt;
+    let proposed_after = |kinds: &[EventKind]| {
+        let lifts = good_lifts(ATHLETE, &[Lift::Dip], 50_000);
+        let attempts = replay(lifts.chain(kinds.iter().cloned()));
+        proposed_load(&attempts, &rules(FULL_TOTAL), second_dip)
+    };
+
+    assert_eq!(proposed_after(&[]), Some(Mass::from_grams(51_250)));
+    assert_eq!(proposed_after(&[withdrawn()]), None);
+    assert_eq!(proposed_after(&[disqualified()]), None);
 }
 
 #[test]

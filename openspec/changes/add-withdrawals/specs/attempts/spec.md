@@ -165,7 +165,8 @@ an athlete who has withdrawn or is disqualified SHALL not be forced.
 The system SHALL propose a next attempt when it is neither declared nor skipped: the
 previous load plus the minimum jump after a good lift, or the same load after a no
 lift. When the previous attempt has no load, the last one declared before it SHALL
-be used.
+be used. No load SHALL be proposed for an athlete who has withdrawn or is
+disqualified.
 
 #### Scenario: After a no lift
 
@@ -177,3 +178,8 @@ be used.
 - **WHEN** the dip minimum jump is 1.25 kg, attempt 1 at 30 kg is judged good and
   attempt 2 is not declared
 - **THEN** the proposed attempt 2 is 31.25 kg
+
+#### Scenario: Athlete out of the meet
+
+- **WHEN** attempt 1 was judged good and the athlete withdraws or is disqualified
+- **THEN** no load is proposed for attempt 2
