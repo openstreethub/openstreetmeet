@@ -1,28 +1,21 @@
-use std::collections::HashMap;
-
-use crate::{Attempt, AttemptId, Entry, EntryId, Judgment, Mass, Rules};
+use crate::{AttemptId, AttemptTable, Entry, EntryId, Mass, Rules};
 
 pub fn raised_load(
     entries: &[Entry],
     rules: &Rules,
-    attempts: &HashMap<AttemptId, Attempt>,
+    attempts: &AttemptTable,
     id: AttemptId,
 ) -> Option<Mass> {
-    let attempt = attempts.get(&id)?;
+    let attempt = attempts.get(id);
     let declared = attempt.load?;
     if !attempt.targets_record {
         return Some(declared);
     }
 
     let mut records: Vec<_> = attempts
-        .iter()
-        .filter(|(other, attempt)| {
-            other.lift == id.lift
-                && attempt.targets_record
-                && attempt.judgment == Some(Judgment::GoodLift)
-                && compete_for_same_record(entries, other.entry, id.entry)
-        })
-        .filter_map(|(_, attempt)| attempt.load)
+        .record_lifts(id.lift)
+        .filter(|&(holder, _)| compete_for_same_record(entries, holder, id.entry))
+        .map(|(_, load)| load)
         .collect();
     records.sort_unstable();
 

@@ -591,6 +591,64 @@ fn keeps_raised_load_once_lifted() {
     assert_eq!(pull_load(&entries, kinds, 2), 61_250);
 }
 
+fn disqualified(id: u32) -> EventKind {
+    EventKind::Disqualified {
+        entry: EntryId(id),
+        decision: Override::new("Martin", "Insulted a referee").unwrap(),
+    }
+}
+
+fn disqualification_reversed(id: u32) -> EventKind {
+    EventKind::DisqualificationReversed {
+        entry: EntryId(id),
+        decision: Override::new("Martin", "Wrong athlete").unwrap(),
+    }
+}
+
+#[test]
+fn restores_declared_load_when_record_holder_is_disqualified() {
+    let entries = [contender(1), contender(2)];
+    let disqualified = [
+        record_pull(1),
+        record_pull(2),
+        good_pull(1),
+        disqualified(1),
+    ];
+    assert_eq!(pull_load(&entries, disqualified.clone(), 2), 60_000);
+
+    let lifted = disqualified.iter().cloned().chain([good_pull(2)]);
+    assert_eq!(pull_load(&entries, lifted, 2), 60_000);
+
+    let reversed = disqualified
+        .into_iter()
+        .chain([disqualification_reversed(1)]);
+    assert_eq!(pull_load(&entries, reversed, 2), 61_250);
+}
+
+#[test]
+fn keeps_raised_load_once_lifted_when_record_holder_is_disqualified() {
+    let entries = [contender(1), contender(2)];
+    let kinds = [
+        record_pull(1),
+        record_pull(2),
+        good_pull(1),
+        good_pull(2),
+        disqualified(1),
+    ];
+    assert_eq!(pull_load(&entries, kinds, 2), 61_250);
+}
+
+#[test]
+fn keeps_raising_records_of_withdrawn_athlete() {
+    let entries = [contender(1), contender(2)];
+    let withdrawn = EventKind::Withdrawn {
+        entry: EntryId(1),
+        reason: None,
+    };
+    let kinds = [record_pull(1), record_pull(2), good_pull(1), withdrawn];
+    assert_eq!(pull_load(&entries, kinds, 2), 61_250);
+}
+
 #[test]
 fn ignores_records_of_other_categories_and_platforms() {
     let other = contender(2);

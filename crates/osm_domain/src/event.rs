@@ -274,7 +274,7 @@ impl AttemptTable {
                 attempt.needs_review = false;
             }
             EventKind::Judged { attempt, judgment } => {
-                let load = raised_load(entries, rules, &self.attempts, *attempt);
+                let load = raised_load(entries, rules, self, *attempt);
                 let attempt = self.attempts.entry(*attempt).or_default();
                 if attempt.judgment.is_none() {
                     attempt.load = load;
@@ -349,7 +349,7 @@ impl AttemptTable {
             .attempts
             .iter()
             .filter(|(_, attempt)| attempt.judgment.is_none())
-            .map(|(&id, _)| (id, raised_load(entries, rules, &self.attempts, id)))
+            .map(|(&id, _)| (id, raised_load(entries, rules, self, id)))
             .collect();
         for (id, load) in raised {
             self.attempts.entry(id).or_default().load = load;
@@ -374,6 +374,18 @@ impl AttemptTable {
             .filter_map(NonZeroU8::new)
             .map(|number| self.get(AttemptId { number, ..attempt }))
             .find(|attempt| attempt.load.is_some())
+    }
+
+    pub(crate) fn record_lifts(&self, lift: Lift) -> impl Iterator<Item = (EntryId, Mass)> {
+        self.attempts
+            .iter()
+            .filter(move |(id, attempt)| {
+                id.lift == lift
+                    && attempt.targets_record
+                    && attempt.judgment == Some(Judgment::GoodLift)
+                    && !self.status(id.entry).disqualified
+            })
+            .filter_map(|(id, attempt)| Some((id.entry, attempt.load?)))
     }
 
     /// Returns the heaviest good attempt of an athlete in a lift.

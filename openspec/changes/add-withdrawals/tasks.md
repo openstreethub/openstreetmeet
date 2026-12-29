@@ -26,6 +26,6 @@ Work each slice test-first: write one failing integration test per scenario in
       and rankings; verify the tests for Disqualified for conduct, Disqualification
       without a reason, Disqualification reversed and Disqualified athlete in the
       results, plus a unit test that reversing a withdrawal keeps a disqualification
-- [ ] 3.2 Ignore the records of a disqualified athlete when raising record
+- [x] 3.2 Ignore the records of a disqualified athlete when raising record
       attempts; verify the tests for Record of a disqualified athlete and Raised
       attempt already judged
