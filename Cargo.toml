@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/osm_domain"]
+members = ["apps/desktop/src-tauri", "crates/osm_domain"]
 resolver = "3"
 
 [workspace.package]
@@ -20,4 +20,6 @@ multiple_crate_versions = "allow"
 chrono = { version = "0.4.45", default-features = false }
 osl_domain = { git = "https://github.com/openstreetlifting/openstreetlifting", rev = "1ad085d746d1fa4fa39fbcb20850e112ceea515a" }
 rust_decimal = { version = "1.39", default-features = false }
+tauri = "2.13.1"
+tauri-build = "2.8.1"
 thiserror = "2.0.17"
