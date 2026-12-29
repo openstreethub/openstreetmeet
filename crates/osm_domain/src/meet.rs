@@ -124,7 +124,7 @@ impl Meet {
     /// Raises a pending record attempt by the minimum jump when another athlete
     /// of the same platform, sex, weight class and division has already lifted
     /// its load for a record. The attempt keeps the raised load after the
-    /// referees judge it.
+    /// referees judge it. Lifts of disqualified athletes do not count.
     ///
     /// This replays the whole log, so reuse the result until the meet changes.
     #[must_use]
