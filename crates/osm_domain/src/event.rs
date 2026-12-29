@@ -162,7 +162,7 @@ pub enum EventKind {
         judgment: Judgment,
         decision: Override,
     },
-    /// The athlete left the meet.
+    /// The athlete stopped competing, for example because of an injury.
     ///
     /// To undo it, record an [`EventKind::WithdrawalUndone`].
     Withdrawn {
@@ -207,7 +207,7 @@ pub struct Attempt {
 /// Whether an athlete is still competing.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct AthleteStatus {
-    /// Whether the athlete left the meet.
+    /// Whether the athlete withdrew from the meet.
     pub withdrawn: bool,
 }
 
