@@ -41,7 +41,7 @@ Each chapter needs its screens from `add-desktop-poc`, in English and French.
 ## 4. After the meet
 
 - [ ] 4.1 Write the results chapter; verify an export made as described is
-      accepted by a local OpenStreetLifting instance, and the
+      accepted by a local OpenStreetlifting instance, and the
       athlete-refuses-publication scenario
 - [ ] 4.2 Build the printable guide in both languages; verify the
       take-the-guide-to-the-venue scenario

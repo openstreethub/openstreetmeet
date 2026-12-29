@@ -2,7 +2,7 @@
 
 ## Context
 
-`osm_domain` is the part of OpenStreetMeet that knows the sport. It takes a
+`osm_domain` is the part of OpenStreetmeet that knows the sport. It takes a
 meet's setup (rules, categories, entries, plate inventory) and the log of
 attempt events, and returns what the screens show: the attempt table, the
 lifting order, whether a declaration is legal and why not, totals, places and
@@ -112,8 +112,8 @@ can change at any time without an event.
 `lower_tolerance: Option<Mass>` (`None` = lower bound not checked). A division
 is `{ name, age: Option<AgeRange> }` with `AgeRange { min, max: Option<u8> }`,
 min included and max excluded. Age is counted on the meet date. Dates are
-`chrono::NaiveDate`, as in OpenStreetLifting. There is no separate age-group
-axis: "Elite Open" and "Elite Master" are two divisions. OpenStreetLifting would
+`chrono::NaiveDate`, as in OpenStreetlifting. There is no separate age-group
+axis: "Elite Open" and "Elite Master" are two divisions. OpenStreetlifting would
 need the same model to import these results; that is a change in that
 repository.
 
@@ -145,7 +145,7 @@ not serialize.
 
 **RIS from `osl_domain`.** The core calls
 `osl_domain::ris::compute(bodyweight, total, gender, edition)`
-(OpenStreetLifting `backend/crates/osl_domain/src/ris.rs:124`) instead of
+(OpenStreetlifting `backend/crates/osl_domain/src/ris.rs:124`) instead of
 carrying its own copy. One implementation means meet-day scores match the public
 rankings, and the yearly constant refit (`ris.rs:4-5`) lands once. `osl_domain`
 is `publish = false`, so it comes as a git dependency pinned to a revision:
@@ -157,12 +157,12 @@ without its optional `sql` and `utoipa` features. The core converts `Mass` to
 keeps its scale after a new edition ships. Alternative: copy `ris.rs`; rejected,
 two copies would drift every year.
 
-**Workspace shaped like OpenStreetLifting's.** A root `Cargo.toml` with
+**Workspace shaped like OpenStreetlifting's.** A root `Cargo.toml` with
 `[workspace.package]` (edition 2024, `publish = false`, the release version),
 `[workspace.dependencies]` and `[workspace.lints.clippy]` with `all`,
 `pedantic`, `nursery` and `cargo` at warn, as in
 `openstreetlifting/backend/Cargo.toml:16-28`. `rust-toolchain.toml` pins the
-same channel as OpenStreetLifting (`backend/rust-toolchain.toml`). The desktop
+same channel as OpenStreetlifting (`backend/rust-toolchain.toml`). The desktop
 app joins as a second member in the next change. The crate is `osm_domain`: `core` collides with Rust's
 built-in `core` library (Cargo warns on `cargo new core`), and a bare `domain`
 next to `osl_domain` hides which project owns it.
@@ -180,13 +180,13 @@ every module it needs. Each slice starts with failing integration tests in
 `crates/osm_domain/tests/`, which compile as a separate crate and see only the
 public API (https://doc.rust-lang.org/book/ch11-03-test-organization.html).
 Each spec scenario is covered by at least one test. Tests are named after the
-behavior they check, as in OpenStreetLifting: `rejects_jump_below_minimum`.
+behavior they check, as in OpenStreetlifting: `rejects_jump_below_minimum`.
 Internal pieces with their own edge cases (mass conversion, fold ordering, plate
 search) get unit tests in `#[cfg(test)]` modules.
 Alternative: build modules bottom-up and test at the end; rejected, nothing
 runs end to end until the last task and gaps in the specs surface late.
 
-**CI and release adapted from OpenStreetLifting.**
+**CI and release adapted from OpenStreetlifting.**
 
 - `ci-rust.yaml` from `ci-backend.yaml`: path filter, `cargo fmt --check`,
   Clippy with `-D warnings`, `cargo nextest run`, and a `ci-success` gate for

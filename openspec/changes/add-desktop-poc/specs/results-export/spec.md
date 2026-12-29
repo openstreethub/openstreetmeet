@@ -3,7 +3,7 @@
 ## Purpose
 
 Shows final results at the venue and, if the organizer agrees, prepares the
-files OpenStreetLifting imports, so results reach the public rankings without
+files OpenStreetlifting imports, so results reach the public rankings without
 retyping.
 
 ## ADDED Requirements
@@ -21,7 +21,7 @@ withdrawn and out-of-class athletes, and athletes without a bodyweight.
 
 ### Requirement: Organizer consent
 
-The app SHALL prepare files for OpenStreetLifting only after the organizer
+The app SHALL prepare files for OpenStreetlifting only after the organizer
 agrees, for that meet. It SHALL first say that names, sex, country, bodyweights,
 attempts and places become public, under the CC0 public domain dedication. The
 choice SHALL be off by default and stored with the meet. The organizer SHALL also
@@ -30,13 +30,13 @@ confirm that the athletes were told.
 #### Scenario: No consent
 
 - **WHEN** the organizer has not agreed
-- **THEN** no file for OpenStreetLifting is created and the results page still
+- **THEN** no file for OpenStreetlifting is created and the results page still
   works
 
-### Requirement: Files for OpenStreetLifting
+### Requirement: Files for OpenStreetlifting
 
 The app SHALL create one zip holding `competition.toml` and `entries.csv` in the
-OpenStreetLifting import format, and a list of the linked athletes with their
+OpenStreetlifting import format, and a list of the linked athletes with their
 slugs. It SHALL hold no date of birth. Before creating the zip, the app SHALL list
 the missing information, such as the country of the meet or an athlete who neither
 lifted nor withdrew, and SHALL name each athlete left out with the reason.
@@ -44,7 +44,7 @@ lifted nor withdrew, and SHALL name each athlete left out with the reason.
 #### Scenario: Export
 
 - **WHEN** the organizer has agreed and exports a finished meet
-- **THEN** the two files import into OpenStreetLifting without edits
+- **THEN** the two files import into OpenStreetlifting without edits
 
 #### Scenario: Failed bodyweight attempt
 
@@ -89,7 +89,7 @@ change.
 ### Requirement: Athletes left out of the export
 
 Athletes without a bodyweight who have a total SHALL be left out of the files, since
-they hold no place and OpenStreetLifting refuses a total without one. Their results
+they hold no place and OpenStreetlifting refuses a total without one. Their results
 SHALL stay in the app.
 
 #### Scenario: Athlete never weighed
@@ -112,7 +112,7 @@ stay correct. The app SHALL say that the results may still identify the athlete.
 
 ### Requirement: Sending the files by email
 
-The app SHALL open an email draft to OpenStreetLifting in the user's mail
+The app SHALL open an email draft to OpenStreetlifting in the user's mail
 program, show the zip to attach, and show the address for users without a mail
 program. The app SHALL send nothing by itself. The zip SHALL be created offline
 and stay available to send later.

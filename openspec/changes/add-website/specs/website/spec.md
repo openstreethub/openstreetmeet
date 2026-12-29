@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Presents OpenStreetMeet to meet organizers at openstreetmeet.org, in their
+Presents OpenStreetmeet to meet organizers at openstreetmeet.org, in their
 language, and lets them support the project.
 
 ## ADDED Requirements
@@ -11,7 +11,7 @@ language, and lets them support the project.
 
 The home page SHALL say what the app does, that it runs a meet without
 internet, and that it is free and open source. It SHALL link to the changelog,
-the source code and OpenStreetLifting.
+the source code and OpenStreetlifting.
 
 #### Scenario: First visit on a phone
 

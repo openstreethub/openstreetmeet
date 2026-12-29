@@ -3,7 +3,7 @@
 ## Context
 
 Builds on `crates/osm_domain` from `add-core-domain`, which must land first.
-OpenStreetLifting (`../openstreetlifting/frontend`) provides the Svelte 5 design
+OpenStreetlifting (`../openstreetlifting/frontend`) provides the Svelte 5 design
 system and TypeScript translation files (`src/lib/i18n/{en,fr,de,it,pl}.ts`).
 OpenLifter is the reference for navigation and page flow (meet setup,
 registration, weigh-ins, flight order, lifting, results: `src/components/`),
@@ -90,30 +90,30 @@ Lamport clock). Events recorded apart keep an arbitrary but fixed order, which t
 refusal above makes harmless for attempts. Alternative: sort by timestamp;
 rejected, laptop clocks drift.
 
-**Translations.** Copy OpenStreetLifting's i18n module approach (typed TS
+**Translations.** Copy OpenStreetlifting's i18n module approach (typed TS
 dictionaries) and add an `osm` namespace for app strings; core `RuleViolation`
 variants map to keys. Sharing through a `packages/ui` workspace package comes
 when both projects need it.
 
-**OpenStreetLifting search.** HTTP from the Rust side, short timeout, result
+**OpenStreetlifting search.** HTTP from the Rust side, short timeout, result
 cached per session. Offline is detected by request failure, not by OS network
 state. `GET /api/v1/athletes/search` returns the slug, names, gender and country,
 with no date of birth.
 
-**Results by email.** OpenStreetLifting takes data only as source files in its
+**Results by email.** OpenStreetlifting takes data only as source files in its
 repository, so its maintainer opens the pull request. A `mailto:` link cannot
 carry an attachment, so the app opens the draft and shows the zip in its folder.
 Alternative: a guided GitHub pull request; rejected, most volunteers do not use
 Git.
 
-**Athletes OpenStreetLifting cannot import.** Its importer refuses a total without a
+**Athletes OpenStreetlifting cannot import.** Its importer refuses a total without a
 place, so guests get their own division, as it already accepts any division name.
 Marking them disqualified would be false and would void their lifts there. No change
-to OpenStreetLifting is needed.
+to OpenStreetlifting is needed.
 
 **Refused publication.** Removing the row would leave a gap in the places, which the
 importer refuses. The name becomes a label holding a part of the meet id, since
-OpenStreetLifting would join two athletes with the same label. This hides the name
+OpenStreetlifting would join two athletes with the same label. This hides the name
 but is not full anonymity, and the app says so.
 
 **Tests.** Many unit tests; integration tests on the Tauri commands in Rust
@@ -124,8 +124,8 @@ No end-to-end driver in v1; task 7.1 checks the whole app by hand.
 
 ## Risks / Trade-offs
 
-- [The OpenStreetLifting import format changes] → Task 6.1 checks an export with
-  the OpenStreetLifting importer.
+- [The OpenStreetlifting import format changes] → Task 6.1 checks an export with
+  the OpenStreetlifting importer.
 - [Users put the file on a synced folder (Dropbox, OneDrive) that rewrites it] →
   Warn when the path is inside a known sync folder.
 - [Rules changed on both laptops before a merge] → The change with the highest `seq`

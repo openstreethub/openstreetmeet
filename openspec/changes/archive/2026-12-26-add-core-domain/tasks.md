@@ -16,24 +16,24 @@ Each slice delivers one behavior end to end through the public API of
 
 - [x] 0.1 Create the root Cargo workspace (`[workspace.package]` with edition
       2024 and `publish = false`, `[workspace.dependencies]`,
-      `[workspace.lints.clippy]` as in OpenStreetLifting) with
+      `[workspace.lints.clippy]` as in OpenStreetlifting) with
       `crates/osm_domain` and `rust-toolchain.toml` pinned to
-      OpenStreetLifting's channel; verify `cargo build` succeeds
+      OpenStreetlifting's channel; verify `cargo build` succeeds
 - [x] 0.2 Add `LICENSE` (AGPLv3); verify `cargo metadata` reports
       `AGPL-3.0-or-later` for `osm_domain`
-- [x] 0.3 Add `.github/workflows/ci-rust.yaml` adapted from OpenStreetLifting's
+- [x] 0.3 Add `.github/workflows/ci-rust.yaml` adapted from OpenStreetlifting's
       `ci-backend.yaml` (path filter, format, Clippy, purity check, nextest,
       success gate); verify it passes on a pull request
 - [x] 0.4 Add `commitlint.config.mjs`, `.node-version` and
-      `.github/workflows/ci-commitlint.yaml` copied from OpenStreetLifting;
+      `.github/workflows/ci-commitlint.yaml` copied from OpenStreetlifting;
       verify a non-conventional PR title fails the check
 - [x] 0.5 Add `release-please-config.json`, `.release-please-manifest.json`
       and `.github/workflows/release-please.yaml` adapted from
-      OpenStreetLifting, bumping `$.workspace.package.version` in `Cargo.toml`;
+      OpenStreetlifting, bumping `$.workspace.package.version` in `Cargo.toml`;
       verify a `feat:` commit on `main` opens a release PR that bumps the
       version and updates `Cargo.lock`
 - [x] 0.6 Add `renovate.json` (Cargo and GitHub Actions groups) and
-      `.github/labels.yml` adapted from OpenStreetLifting; verify Renovate
+      `.github/labels.yml` adapted from OpenStreetlifting; verify Renovate
       opens its onboarding or dependency dashboard
 
 ## 1. From declaration to class ranking

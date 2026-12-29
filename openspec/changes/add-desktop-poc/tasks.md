@@ -10,7 +10,7 @@
       `ci-rust.yaml` and adding `tauri.conf.json` and `package.json` to
       release-please `extra-files`; verify the three bundles are produced and
       a release PR bumps all versions
-- [ ] 1.3 Port the OpenStreetLifting i18n module and design system tokens;
+- [ ] 1.3 Port the OpenStreetlifting i18n module and design system tokens;
       verify a test page renders in all five languages
 
 ## 2. Competition file
@@ -47,7 +47,7 @@
       athlete-objects-at-weigh-in scenarios
 - [ ] 3.3 Document the CSV template, then build CSV import with per-row errors;
       verify the unknown-class scenario
-- [ ] 3.4 Build the OpenStreetLifting search and link flow with offline
+- [ ] 3.4 Build the OpenStreetlifting search and link flow with offline
       message; verify both scenarios with a mocked server
 
 ## 4. Weigh-in
@@ -80,11 +80,11 @@
 
 ## 6. Results
 
-- [ ] 6.1 Build the results page, the consent and the zip for OpenStreetLifting;
+- [ ] 6.1 Build the results page, the consent and the zip for OpenStreetlifting;
       verify the no-consent, failed-bodyweight-attempt, missing-country, no-show,
       injured-before-the-squat, guest-with-the-best-total, athlete-never-weighed and
       second-place-refuses-publication scenarios, and that an exported meet imports
-      into a local OpenStreetLifting instance
+      into a local OpenStreetlifting instance
 - [ ] 6.2 Add the kg/lb display toggle; verify the pounds scenario
 - [ ] 6.3 Open the email draft and show the zip; verify the send-after-the-meet
       and no-mail-program scenarios
