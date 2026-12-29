@@ -154,10 +154,10 @@ fn rejects_declaration_after_withdrawal() {
 }
 
 #[test]
-fn restores_declarations_when_withdrawal_is_undone() {
+fn restores_declarations_when_withdrawal_is_reversed() {
     let squat = declaration(Lift::Squat, 1, 180_000);
-    let undone = EventKind::WithdrawalUndone { entry: ATHLETE };
-    let attempts = replay([EventKind::Declared(squat), withdrawn(), undone]);
+    let reversed = EventKind::WithdrawalReversed { entry: ATHLETE };
+    let attempts = replay([EventKind::Declared(squat), withdrawn(), reversed]);
 
     assert_eq!(attempts.status(ATHLETE), AthleteStatus::default());
     assert_eq!(attempts.get(squat.attempt).load, Some(squat.load));
@@ -254,11 +254,11 @@ fn takes_disqualified_athlete_out_of_lifting_order() {
 }
 
 #[test]
-fn undoes_withdrawal_and_disqualification_separately() {
-    let undone = EventKind::WithdrawalUndone { entry: ATHLETE };
+fn reverses_withdrawal_and_disqualification_separately() {
+    let reversed = EventKind::WithdrawalReversed { entry: ATHLETE };
     let out = [withdrawn(), disqualified()];
 
-    let still_disqualified = replay(out.clone().into_iter().chain([undone]));
+    let still_disqualified = replay(out.clone().into_iter().chain([reversed]));
     assert_eq!(
         still_disqualified.status(ATHLETE),
         AthleteStatus {

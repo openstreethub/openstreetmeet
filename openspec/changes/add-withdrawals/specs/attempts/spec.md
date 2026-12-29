@@ -47,7 +47,7 @@ compared with the last attempt that was not skipped.
 The table SHALL be able to withdraw an athlete, with an optional reason. All
 their attempts not yet judged SHALL be out of the lifting order, and new
 declarations SHALL be refused. Their results SHALL stay, and a complete total
-SHALL keep its place. The table SHALL be able to undo a withdrawal, which
+SHALL keep its place. The table SHALL be able to reverse a withdrawal, which
 restores the declarations made before it without checking them again.
 
 #### Scenario: Injured before the last squat
@@ -66,10 +66,10 @@ restores the declarations made before it without checking them again.
 - **WHEN** a load is declared for an athlete who has withdrawn
 - **THEN** the declaration is refused
 
-#### Scenario: Withdrawal undone
+#### Scenario: Withdrawal reversed
 
 - **WHEN** an athlete with a squat declared at 180 kg withdraws by mistake and the
-  table undoes it
+  table reverses it
 - **THEN** the squat is declared at 180 kg again
 
 ### Requirement: Disqualification
@@ -114,7 +114,7 @@ athletes. The officials SHALL be able to reverse it, with a name and a reason.
 
 The system SHALL record attempts as an append-only log of events: declared,
 declaration forced, load corrected, judged, judgment corrected, retake granted,
-appeal, jury override, rule change, attempt skipped, withdrawal, withdrawal undone,
+appeal, jury override, rule change, attempt skipped, withdrawal, withdrawal reversed,
 disqualification, and disqualification reversed. Each event SHALL carry an id, a
 timestamp and the platform. The state of every attempt SHALL be computed from the
 log; no event SHALL be edited or deleted.

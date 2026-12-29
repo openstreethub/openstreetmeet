@@ -164,13 +164,13 @@ pub enum EventKind {
     },
     /// The athlete stopped competing, for example because of an injury.
     ///
-    /// To undo it, record an [`EventKind::WithdrawalUndone`].
+    /// To reverse it, record an [`EventKind::WithdrawalReversed`].
     Withdrawn {
         entry: EntryId,
         reason: Option<String>,
     },
-    /// The table brought a withdrawn athlete back, with the loads they declared.
-    WithdrawalUndone { entry: EntryId },
+    /// The table reversed a withdrawal. The athlete keeps the loads they declared.
+    WithdrawalReversed { entry: EntryId },
     /// The officials disqualified the athlete.
     ///
     /// To reverse it, record an [`EventKind::DisqualificationReversed`].
@@ -304,7 +304,7 @@ impl AttemptTable {
             EventKind::Withdrawn { entry, .. } => {
                 self.athletes.entry(*entry).or_default().withdrawn = true;
             }
-            EventKind::WithdrawalUndone { entry } => {
+            EventKind::WithdrawalReversed { entry } => {
                 self.athletes.entry(*entry).or_default().withdrawn = false;
             }
             EventKind::Disqualified { entry, .. } => {

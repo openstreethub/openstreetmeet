@@ -15,17 +15,17 @@ Work each slice test-first: write one failing integration test per scenario in
 
 ## 2. Withdrawal
 
-- [x] 2.1 Withdraw an athlete and undo it, through the lifting order and the
+- [x] 2.1 Withdraw an athlete and reverse it, through the lifting order and the
       declaration checks; verify the tests for Injured before the last squat,
       Injured before the squat, Declaration after a withdrawal, Withdrawn athlete
-      forced and Withdrawal undone
+      forced and Withdrawal reversed
 
 ## 3. Disqualification
 
 - [x] 3.1 Disqualify an athlete and reverse it, through the lifting order, total
       and rankings; verify the tests for Disqualified for conduct, Disqualification
       without a reason, Disqualification reversed and Disqualified athlete in the
-      results, plus a unit test that undoing a withdrawal keeps a disqualification
+      results, plus a unit test that reversing a withdrawal keeps a disqualification
 - [ ] 3.2 Ignore the records of a disqualified athlete when raising record
       attempts; verify the tests for Record of a disqualified athlete and Raised
       attempt already judged
