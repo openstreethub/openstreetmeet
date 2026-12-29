@@ -1,0 +1,73 @@
+name: "Desktop CI"
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect Desktop Changes
+    runs-on: ubuntu-latest
+    outputs:
+      ui: ${{ github.event_name == 'merge_group' || steps.filter.outputs.ui == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          predicate-quantifier: every
+          filters: |
+            ui:
+              - '{apps/desktop/**,.node-version,.github/workflows/ci-desktop.yaml}'
+              - '!apps/desktop/src-tauri/**'
+
+  ui:
+    name: UI
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check formatting and lint
+        run: pnpm lint
+      - name: Check types
+        run: pnpm check
+      - name: Run tests
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+
+  ci-success:
+    name: Desktop CI Success
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [changes, ui]
+    steps:
+      - name: Check all jobs passed
+        run: |
+          if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
+            exit 1
+          fi

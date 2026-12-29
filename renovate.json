@@ -41,6 +41,40 @@
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["major"],
       "labels": ["dependencies", "github-actions", "major"]
+    },
+
+    {
+      "description": "Wait until npm packages can no longer be unpublished, and update manifests with the lock file",
+      "matchManagers": ["npm"],
+      "rangeStrategy": "bump",
+      "minimumReleaseAge": "3 days",
+      "constraints": { "pnpm": "^12.0.0" }
+    },
+    {
+      "description": "Group and automerge npm patch + minor updates",
+      "groupName": "npm dependencies",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "description": "npm major updates — manual review required",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["major"],
+      "labels": ["dependencies", "major"]
+    },
+    {
+      "description": "typescript-eslint supports TypeScript below 6.1 only",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    },
+    {
+      "description": "Update the Rust and npm packages of Tauri together, since its CLI refuses mismatched versions",
+      "groupName": "Tauri",
+      "matchManagers": ["cargo", "npm"],
+      "matchPackageNames": ["tauri", "tauri-build", "@tauri-apps/**"]
     }
   ]
 }

@@ -9,6 +9,7 @@ publish.workspace = true
 tauri-build.workspace = true
 
 [dependencies]
+osm_domain = { path = "../../../crates/osm_domain" }
 tauri.workspace = true
 
 [lints]
