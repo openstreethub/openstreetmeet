@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.2.0](https://github.com/openstreethub/openstreetmeet/compare/v0.1.0...v0.2.0) (2026-12-29)
+
+
+### Features
+
+* **withdrawals:** 1.1 skip an attempt ([#65](https://github.com/openstreethub/openstreetmeet/issues/65)) ([44aac84](https://github.com/openstreethub/openstreetmeet/commit/44aac84174cad81d426a3b3bb0ce372919c59088))
+* **withdrawals:** 2.1 withdraw an athlete ([#66](https://github.com/openstreethub/openstreetmeet/issues/66)) ([68ba61b](https://github.com/openstreethub/openstreetmeet/commit/68ba61b4fc9bd85281fba8c2d75721a815489f5e))
+* **withdrawals:** 3.1 disqualify an athlete ([#67](https://github.com/openstreethub/openstreetmeet/issues/67)) ([b088d8b](https://github.com/openstreethub/openstreetmeet/commit/b088d8b4a8c88a8a02d4d6042a8e35af3c80e9ec))
+* **withdrawals:** 3.2 ignore records of disqualified athletes ([#68](https://github.com/openstreethub/openstreetmeet/issues/68))f ([5aa35d2](https://github.com/openstreethub/openstreetmeet/commit/5aa35d20729b0df4ecb1e2d0baa076244c834dda))
+* **withdrawals:** 3.3 propose no load for athletes who are out ([#69](https://github.com/openstreethub/openstreetmeet/issues/69)) ([23493ec](https://github.com/openstreethub/openstreetmeet/commit/23493ec745b458afb90e84aab5c527e5a29386e6))
+
+
+### Bug Fixes
+
+* **ci:** keep Cargo.lock in sync with releases ([#57](https://github.com/openstreethub/openstreetmeet/issues/57)) ([144a49d](https://github.com/openstreethub/openstreetmeet/commit/144a49d20266661d8722348d1dc4bc672b10ee7f))
+* **core-domain:** replay events in the order they were recorded ([#60](https://github.com/openstreethub/openstreetmeet/issues/60)) ([7de37b3](https://github.com/openstreethub/openstreetmeet/commit/7de37b36044ceecef22fde06fe52b7b12dab0628))
+* **deps:** update osl_domain digest to 1ad085d ([#62](https://github.com/openstreethub/openstreetmeet/issues/62)) ([8bf71d9](https://github.com/openstreethub/openstreetmeet/commit/8bf71d9077c30e9c0362101608101365f41e9f0c))
+
+
+### Documentation
+
+* **desktop:** add file lock, second backup and results zip ([#47](https://github.com/openstreethub/openstreetmeet/issues/47)) ([a7b20c6](https://github.com/openstreethub/openstreetmeet/commit/a7b20c647bbf2a6021f3b724b4232f50b5735666))
+* **desktop:** keep each laptop to its own platform while lifting ([#61](https://github.com/openstreethub/openstreetmeet/issues/61)) ([0317594](https://github.com/openstreethub/openstreetmeet/commit/0317594279cccf7bb5a1d2b07e553e7872d890c7))
+* **openspec:** propose configurable referee votes ([#39](https://github.com/openstreethub/openstreetmeet/issues/39)) ([18fc348](https://github.com/openstreethub/openstreetmeet/commit/18fc3487f08752a59adc1768ae9a2d2962974eaf))
+* **openspec:** propose displays, network, timers and referee devices ([#48](https://github.com/openstreethub/openstreetmeet/issues/48)) ([fd59bad](https://github.com/openstreethub/openstreetmeet/commit/fd59badc5b4cd6c129fc9a42c923ead640335a28))
+* **openspec:** propose passed attempts, withdrawal and disqualification ([#45](https://github.com/openstreethub/openstreetmeet/issues/45)) ([f5ad7d7](https://github.com/openstreethub/openstreetmeet/commit/f5ad7d700c23bec7a8d652c3de9fb0a67d96b4ff))
+* **openspec:** propose the website and the user guide ([#59](https://github.com/openstreethub/openstreetmeet/issues/59)) ([6bbdc18](https://github.com/openstreethub/openstreetmeet/commit/6bbdc188f0fa4e6c4c6dad986739f5110ca28d54))
+* **openspec:** use skip and reverse in the desktop and timer specs ([#70](https://github.com/openstreethub/openstreetmeet/issues/70)) ([50a40e4](https://github.com/openstreethub/openstreetmeet/commit/50a40e400c0fc6af70c697be4f39e60493e91aab))
+* **withdrawals:** archive the change ([#71](https://github.com/openstreethub/openstreetmeet/issues/71)) ([20bcc4b](https://github.com/openstreethub/openstreetmeet/commit/20bcc4b2791ab04fd06185e0941d9c0b461f2589))
+
 ## 0.1.0 (2026-12-26)
 
 
