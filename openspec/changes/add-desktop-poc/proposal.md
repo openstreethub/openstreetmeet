@@ -61,4 +61,4 @@ timers, referee devices, Mx athletes, pound plates, end-to-end UI test driver.
   on its import format (`competition.toml` and `entries.csv`).
 - `osm_domain`: first and last name, and the details of the meet. The merge also
   needs the replay order of events fixed, in a pull request of its own.
-- Depends on `add-withdrawals` for passes, withdrawals and disqualifications.
+- Depends on `add-withdrawals` for skips, withdrawals and disqualifications.

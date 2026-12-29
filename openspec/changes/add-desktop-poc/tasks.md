@@ -74,8 +74,8 @@
       apart
 - [ ] 5.5 Show the next flight; verify the flight-B-warming-up and
       no-next-flight scenarios
-- [ ] 5.6 Add passes, withdrawals and disqualifications, once `add-withdrawals` is
-      implemented; verify the attempt-passed, wrong-athlete-withdrawn and
+- [ ] 5.6 Add skips, withdrawals and disqualifications, once `add-withdrawals` is
+      implemented; verify the attempt-skipped, wrong-athlete-withdrawn and
       disqualification-without-a-name scenarios
 
 ## 6. Results

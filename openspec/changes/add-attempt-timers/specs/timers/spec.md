@@ -75,9 +75,9 @@ app SHALL never declare a load by itself.
 - **WHEN** the time ends and the table types the load the athlete had announced
 - **THEN** that load is declared
 
-#### Scenario: Passed attempt
+#### Scenario: Skipped attempt
 
-- **WHEN** the athlete passes their next attempt
+- **WHEN** the athlete skips their next attempt
 - **THEN** no declaration timer runs for it
 
 ### Requirement: Load given after the time to declare

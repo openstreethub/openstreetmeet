@@ -106,21 +106,21 @@ judgment.
   declared at the same load
 - **THEN** attempt 2 is marked for review and the user can re-declare it
 
-### Requirement: Passes, withdrawals and disqualifications
+### Requirement: Skips, withdrawals and disqualifications
 
-The user SHALL pass an attempt, withdraw an athlete and undo it, and disqualify an
+The user SHALL skip an attempt, withdraw an athlete and reverse it, and disqualify an
 athlete and reverse it, from the scoring table. A withdrawal and a disqualification
 SHALL ask for a confirmation that names the athlete. Each SHALL show in the event
 history.
 
-#### Scenario: Attempt passed
+#### Scenario: Attempt skipped
 
-- **WHEN** the user passes the current attempt
+- **WHEN** the user skips the current attempt
 - **THEN** the screen moves to the next lifter and no result is recorded
 
 #### Scenario: Wrong athlete withdrawn
 
-- **WHEN** the user withdraws the wrong athlete and undoes it
+- **WHEN** the user withdraws the wrong athlete and reverses it
 - **THEN** the athlete is back in the order with their declared loads
 
 #### Scenario: Disqualification without a name
