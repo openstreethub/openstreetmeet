@@ -4,7 +4,7 @@
 
 - [ ] 1.1 Create `apps/desktop` with Tauri 2 and Svelte 5 depending on
       `crates/osm_domain`, with Vitest and Testing Library set up; verify
-      `cargo tauri dev` opens a window on macOS and a sample component test
+      `cargo tauri dev` opens a window on Linux and a sample component test
       passes
 - [ ] 1.2 Set up CI builds for Windows, macOS and Linux, extending
       `ci-rust.yaml` and adding `tauri.conf.json` and `package.json` to
