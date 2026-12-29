@@ -34,6 +34,9 @@ pub fn validate_rules(rules: &Rules) -> Result<(), RulesError> {
 /// The rule a refused declaration breaks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum RuleViolation {
+    /// The athlete is [out](crate::AthleteStatus::is_out).
+    #[error("the athlete is out of the meet")]
+    AthleteOut,
     /// The attempt is beyond the attempts allowed per lift.
     #[error("only {maximum} attempts per lift are allowed")]
     TooManyAttempts { maximum: NonZeroU8 },
@@ -61,7 +64,10 @@ impl RuleViolation {
     /// Returns whether the head judge may accept the declaration anyway.
     #[must_use]
     pub const fn can_be_forced(&self) -> bool {
-        !matches!(self, Self::TooManyAttempts { .. } | Self::AlreadyJudged)
+        !matches!(
+            self,
+            Self::AthleteOut | Self::TooManyAttempts { .. } | Self::AlreadyJudged
+        )
     }
 }
 
@@ -88,6 +94,9 @@ pub fn validate_declaration(
     declaration: Declaration,
 ) -> Result<(), RuleViolation> {
     let Declaration { attempt, load, .. } = declaration;
+    if attempts.status(attempt.entry).is_out() {
+        return Err(RuleViolation::AthleteOut);
+    }
     if attempt.number > rules.attempts_per_lift {
         return Err(RuleViolation::TooManyAttempts {
             maximum: rules.attempts_per_lift,
