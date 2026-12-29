@@ -29,3 +29,5 @@ Work each slice test-first: write one failing integration test per scenario in
 - [x] 3.2 Ignore the records of a disqualified athlete when raising record
       attempts; verify the tests for Record of a disqualified athlete and Raised
       attempt already judged
+- [x] 3.3 Propose no load for an athlete who has withdrawn or is disqualified;
+      verify the test for Athlete out of the meet
