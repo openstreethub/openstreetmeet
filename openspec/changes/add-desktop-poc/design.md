@@ -90,10 +90,10 @@ Lamport clock). Events recorded apart keep an arbitrary but fixed order, which t
 refusal above makes harmless for attempts. Alternative: sort by timestamp;
 rejected, laptop clocks drift.
 
-**Translations.** Copy OpenStreetlifting's i18n module approach (typed TS
-dictionaries) and add an `osm` namespace for app strings; core `RuleViolation`
-variants map to keys. Sharing through a `packages/ui` workspace package comes
-when both projects need it.
+**Translations.** Copy OpenStreetlifting's i18n module approach: typed TS
+dictionaries whose keys are the English texts. Core `RuleViolation` variants map
+to those texts. Sharing through a `packages/ui` workspace package comes when both
+projects need it.
 
 **OpenStreetlifting search.** HTTP from the Rust side, short timeout, result
 cached per session. Offline is detected by request failure, not by OS network
