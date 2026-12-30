@@ -101,7 +101,11 @@ jobs:
     needs: [changes, build]
     steps:
       - name: Check all jobs passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          APP_CHANGED: ${{ needs.changes.outputs.app }}
+          BUILD: ${{ needs.build.result }}
         run: |
-          if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
-            exit 1
-          fi
+          echo "changes: $CHANGES, app changed: $APP_CHANGED, build: $BUILD"
+          [[ "$CHANGES" == "success" ]]
+          [[ "$APP_CHANGED" != "true" || "$BUILD" == "success" ]]
