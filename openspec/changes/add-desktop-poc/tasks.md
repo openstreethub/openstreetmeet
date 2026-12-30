@@ -6,7 +6,7 @@
       `crates/osm_domain`, with Vitest and Testing Library set up; verify
       `cargo tauri dev` opens a window on Linux and a sample component test
       passes
-- [ ] 1.2 Set up CI builds for Windows, macOS and Linux in a workflow of their
+- [x] 1.2 Set up CI builds for Windows, macOS and Linux in a workflow of their
       own, with the version read from `Cargo.toml`, and document how to build the
       app; verify the installers of the three systems are produced with the version
       of the workspace
