@@ -6,10 +6,10 @@
       `crates/osm_domain`, with Vitest and Testing Library set up; verify
       `cargo tauri dev` opens a window on Linux and a sample component test
       passes
-- [ ] 1.2 Set up CI builds for Windows, macOS and Linux, extending
-      `ci-rust.yaml` and adding `tauri.conf.json` and `package.json` to
-      release-please `extra-files`; verify the three bundles are produced and
-      a release PR bumps all versions
+- [ ] 1.2 Set up CI builds for Windows, macOS and Linux in a workflow of their
+      own, with the version read from `Cargo.toml`, and document how to build the
+      app; verify the installers of the three systems are produced with the version
+      of the workspace
 - [ ] 1.3 Port the OpenStreetlifting i18n module and design system tokens;
       verify a test page renders in all five languages
 

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "openstreetmeet",
+  "bundle": {
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/openstreetmeet.desktop"
+      }
+    }
+  }
+}
