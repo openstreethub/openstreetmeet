@@ -8,18 +8,20 @@
   });
 </script>
 
-<main>
-  <h1>OpenStreetmeet</h1>
-  <LanguagePicker />
+<main class="p-shell text-body">
+  <header class="flex items-center justify-between">
+    <h1 class="text-title font-semibold">OpenStreetmeet</h1>
+    <LanguagePicker />
+  </header>
   {#await presetNames() then names}
-    <p>{i18n.count('preset', names.length)}</p>
-    <ul>
+    <p class="mt-section text-secondary">{i18n.count('preset', names.length)}</p>
+    <ul class="mt-2 divide-y divide-stroke border border-stroke bg-surface">
       {#each names as name (name)}
-        <li>{name}</li>
+        <li class="p-panel">{name}</li>
       {/each}
     </ul>
   {:catch reason}
-    <p role="alert">
+    <p role="alert" class="mt-section text-danger">
       {i18n.t('Could not load the rule presets: {reason}', { reason: String(reason) })}
     </p>
   {/await}

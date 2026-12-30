@@ -10,7 +10,7 @@
       own, with the version read from `Cargo.toml`, and document how to build the
       app; verify the installers of the three systems are produced with the version
       of the workspace
-- [ ] 1.3 Port the OpenStreetlifting i18n module and design system tokens;
+- [x] 1.3 Port the OpenStreetlifting i18n module and design system tokens;
       verify a test page renders in all five languages
 
 ## 2. Competition file
