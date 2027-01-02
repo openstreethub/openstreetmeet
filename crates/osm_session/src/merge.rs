@@ -130,12 +130,13 @@ fn merge_events(
     if only_ours().any(changes_rules) && only_theirs().any(changes_rules) {
         return Err(MergeError::RulesChangedInBoth);
     }
-    let our_athletes: BTreeSet<EntryId> = only_ours().filter_map(|e| e.kind.entry()).collect();
-    let their_athletes: BTreeSet<EntryId> = only_theirs().filter_map(|e| e.kind.entry()).collect();
-    if !our_athletes.is_disjoint(&their_athletes) {
+    let our_entries: BTreeSet<EntryId> = only_ours().filter_map(|e| e.kind.entry_id()).collect();
+    let their_entries: BTreeSet<EntryId> =
+        only_theirs().filter_map(|e| e.kind.entry_id()).collect();
+    if !our_entries.is_disjoint(&their_entries) {
         let names = entries
             .iter()
-            .filter(|entry| our_athletes.contains(&entry.id) && their_athletes.contains(&entry.id))
+            .filter(|entry| our_entries.contains(&entry.id) && their_entries.contains(&entry.id))
             .map(|entry| entry.name.clone());
         return Err(MergeError::RecordedInBoth(names.collect()));
     }

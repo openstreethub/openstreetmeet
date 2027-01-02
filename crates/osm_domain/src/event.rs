@@ -157,14 +157,14 @@ pub enum EventKind {
 }
 
 impl EventKind {
-    /// Returns the id of the athlete concerned by the event.
+    /// Returns the id of the entry that the event is about.
     ///
-    /// Returns `None` for [`EventKind::RulesChanged`], which concerns every athlete.
+    /// Returns `None` for [`EventKind::RulesChanged`], which is about the whole meet.
     #[must_use]
-    pub const fn entry(&self) -> Option<EntryId> {
+    pub const fn entry_id(&self) -> Option<EntryId> {
         match self {
             Self::Attempt { id, .. } => Some(id.entry),
-            Self::Athlete { entry, .. } => Some(*entry),
+            Self::Entry { id, .. } => Some(*id),
             Self::RulesChanged { .. } => None,
         }
     }
