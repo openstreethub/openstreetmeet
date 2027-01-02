@@ -31,8 +31,9 @@
       same-platform-number, athlete-recorded-in-both-files, different-meet,
       bodyweight-corrected-in-one-file, bodyweight-recorded-in-one-file and
       athlete-moved-to-another-platform scenarios
-- [ ] 2.5 Lock the open file, after studying the lock on the three systems;
-      verify the file-already-open, open-still-refused-after-a-save and
+- [x] 2.5 Lock the open file, after studying the lock on the three systems;
+      verify the file-already-open, open-still-refused-after-a-save,
+      file-opened-through-a-link, backup-restored-while-the-meet-is-open and
       reopen-after-a-crash scenarios on Windows, macOS and Linux
 - [ ] 2.6 Copy backups to a second folder; verify the computer-lost and
       USB-stick-unplugged scenarios

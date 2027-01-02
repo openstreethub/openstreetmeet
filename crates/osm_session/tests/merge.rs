@@ -76,6 +76,13 @@ fn rules_changed(meet: &Meet) -> EventKind {
     }
 }
 
+/// Closes a session, then opens its file again.
+fn reopen(session: Session) -> Session {
+    let path = session.path().to_owned();
+    drop(session);
+    Session::open(path).unwrap()
+}
+
 fn edit_entry(session: &mut Session, id: EntryId, edit: impl FnOnce(&mut Entry)) {
     let mut meet = session.meet().clone();
     edit(
@@ -93,9 +100,9 @@ fn weigh(entry: &mut Entry, grams: u32) {
 
 /// A meet whose file was copied for a second platform.
 struct Platforms {
-    folder: TempDir,
     first: Session,
     second: Session,
+    folder: TempDir,
 }
 
 impl Platforms {
@@ -107,9 +114,9 @@ impl Platforms {
         let mut second = Session::open(folder.path().join("second.json")).unwrap();
         second.set_platform(SECOND).unwrap();
         Self {
-            folder,
             first,
             second,
+            folder,
         }
     }
 
@@ -140,8 +147,9 @@ fn merges_the_events_of_two_platforms() {
 
     platforms.merge();
 
-    let merged = Session::open(platforms.first.path()).unwrap();
-    assert_eq!(merged.meet(), platforms.first.meet());
+    let meet = platforms.first.meet().clone();
+    let merged = reopen(platforms.first);
+    assert_eq!(merged.meet(), &meet);
     assert_eq!(merged.platform(), FIRST);
     let ids: Vec<_> = merged
         .meet()
@@ -227,6 +235,7 @@ fn recovers_events_lost_by_restoring_a_backup() {
     let merge = platforms.second.prepare_merge(&first).unwrap();
     platforms.second.apply_merge(merge).unwrap();
 
+    drop(platforms.first);
     platforms.first = Session::restore(&Session::backups(&first).unwrap()[0]).unwrap();
     assert_ne!(platforms.first.meet(), &complete);
     platforms.merge();
@@ -242,6 +251,7 @@ fn refuses_events_recorded_after_restoring_a_backup() {
     let merge = platforms.second.prepare_merge(&first).unwrap();
     platforms.second.apply_merge(merge).unwrap();
 
+    drop(platforms.first);
     platforms.first = Session::restore(&Session::backups(&first).unwrap()[0]).unwrap();
     platforms.first.record(declared(CAMILLE, 25_000)).unwrap();
 
@@ -332,8 +342,7 @@ fn keeps_the_entry_of_the_platform_the_athlete_lifts_on() {
     );
     platforms.first.apply_merge(merge).unwrap();
 
-    let opened = Session::open(platforms.first.path()).unwrap();
-    assert_eq!(opened.meet().entries, expected);
+    assert_eq!(reopen(platforms.first).meet().entries, expected);
 }
 
 #[test]

@@ -58,9 +58,13 @@ meet is open. The lock cannot be on the competition file: each save renames a ne
 file over it, so the lock would stay on the replaced file. The OS drops the lock
 when the process ends, so a crash leaves at most an unlocked file. Alternative: a
 lock file whose mere presence means "open"; rejected, a crash would block the
-meet. To study at task 2.5: `std::fs::File::try_lock` on the three systems, and
-paths reaching the same file by a link. The lock does not cover a copy opened on
-another computer; the merge refuses the conflicting events.
+meet. `std::fs::File::try_lock` provides it on the three systems. The empty lock
+file stays after the meet is closed, since deleting it while another app opens it
+would let two apps hold a lock. A symbolic link is followed to its file first:
+both paths then share one lock, and a save replaces the file, not the link. A
+file on a disk without locks, such as some network drives, does not open. The
+lock does not cover a copy opened on another computer; the merge refuses the
+conflicting events.
 
 **Second backup folder.** Copied outside the write path, one copy at a time,
 always of the newest backup, so a slow USB stick never delays a judgment.
