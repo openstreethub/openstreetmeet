@@ -2062,6 +2062,7 @@ dependencies = [
 name = "osm_session"
 version = "0.2.0"
 dependencies = [
+ "chrono",
  "osm_domain",
  "serde",
  "serde_json",

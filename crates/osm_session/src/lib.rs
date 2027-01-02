@@ -5,6 +5,7 @@
 //!
 //! When you change what the file contains, increase `SCHEMA_VERSION` in `file.rs`.
 
+mod backup;
 mod file;
 mod session;
 

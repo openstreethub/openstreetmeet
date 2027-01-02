@@ -1,8 +1,11 @@
+use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use chrono::{DateTime, Utc};
 use osm_domain::{Event, EventKind, Meet, PlatformNumber};
 
+use crate::backup;
 use crate::file::{self, CompetitionFile, MeetId, SessionError};
 
 /// A meet opened from its competition file.
@@ -10,6 +13,7 @@ use crate::file::{self, CompetitionFile, MeetId, SessionError};
 pub struct Session {
     path: PathBuf,
     file: CompetitionFile,
+    backup_error: Option<io::Error>,
 }
 
 impl Session {
@@ -29,7 +33,11 @@ impl Session {
         let path = path.into();
         let file = CompetitionFile::new(MeetId::random(), platform, meet);
         file::create(&path, &file)?;
-        Ok(Self { path, file })
+        Ok(Self {
+            path,
+            file,
+            backup_error: None,
+        })
     }
 
     /// Opens a competition file.
@@ -42,7 +50,11 @@ impl Session {
     pub fn open(path: impl Into<PathBuf>) -> Result<Self, SessionError> {
         let path = path.into();
         let file = file::read(&path)?;
-        Ok(Self { path, file })
+        Ok(Self {
+            path,
+            file,
+            backup_error: None,
+        })
     }
 
     /// Replaces the meet and writes it to the file.
@@ -60,6 +72,9 @@ impl Session {
 
     /// Records what happened on this laptop's platform and saves the meet.
     ///
+    /// Also backs up the file every few minutes. If a backup fails, the event stays
+    /// recorded: show [`backup_error`](Self::backup_error) to the user.
+    ///
     /// Check the event against the rules first, for example with
     /// [`validate_declaration`](osm_domain::validate_declaration).
     ///
@@ -68,13 +83,22 @@ impl Session {
     /// Returns [`SessionError::Io`] if the file cannot be written. The event is
     /// then not recorded.
     pub fn record(&mut self, kind: EventKind) -> Result<(), SessionError> {
+        let now = now();
         let mut meet = self.meet().clone();
         meet.record(Event {
             id: meet.next_event_id(self.platform()),
-            timestamp_ms: now_ms(),
+            timestamp_ms: now.timestamp_millis(),
             kind,
         });
-        self.save(meet)
+        self.save(meet)?;
+        self.backup_error = backup::back_up_if_due(&self.path, &self.file, now).err();
+        Ok(())
+    }
+
+    /// Returns why the last backup failed, or `None` if it succeeded.
+    #[must_use]
+    pub const fn backup_error(&self) -> Option<&io::Error> {
+        self.backup_error.as_ref()
     }
 
     /// Returns the last saved meet.
@@ -102,10 +126,11 @@ impl Session {
     }
 }
 
-fn now_ms() -> i64 {
+fn now() -> DateTime<Utc> {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .ok()
         .and_then(|since_epoch| since_epoch.as_millis().try_into().ok())
+        .and_then(DateTime::from_timestamp_millis)
         .unwrap_or_default()
 }

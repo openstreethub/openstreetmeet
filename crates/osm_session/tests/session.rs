@@ -159,6 +159,38 @@ fn forgets_an_event_it_cannot_save() {
 }
 
 #[test]
+fn backs_up_the_file_when_it_records_an_event() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    session.save(renamed("Open de Paris")).unwrap();
+    assert!(!folder.path().join("lyon.backups").exists());
+
+    session.record(WITHDRAWAL).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+
+    assert!(session.backup_error().is_none());
+    let backups = fs::read_dir(folder.path().join("lyon.backups")).unwrap();
+    assert_eq!(backups.count(), 1);
+}
+
+#[test]
+fn keeps_the_event_when_the_backup_fails() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    let backups = folder.path().join("lyon.backups");
+    fs::write(&backups, "not a folder").unwrap();
+
+    session.record(WITHDRAWAL).unwrap();
+    assert!(session.backup_error().is_some());
+    let opened = Session::open(meet_path(&folder)).unwrap();
+    assert_eq!(opened.meet(), session.meet());
+
+    fs::remove_file(&backups).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+    assert!(session.backup_error().is_none());
+}
+
+#[test]
 fn leaves_no_file_when_creating_fails() {
     let folder = TempDir::new().unwrap();
     fs::create_dir(folder.path().join("lyon.json.tmp")).unwrap();

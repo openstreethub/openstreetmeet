@@ -96,12 +96,13 @@ pub fn create(path: &Path, file: &CompetitionFile) -> Result<(), SessionError> {
     })?;
     replace(path, file).inspect_err(|_| {
         let _ = fs::remove_file(path);
-    })
+    })?;
+    Ok(())
 }
 
 /// Crash-free replace file
-pub fn replace(path: &Path, file: &CompetitionFile) -> Result<(), SessionError> {
-    let json = serde_json::to_vec_pretty(file).map_err(io::Error::from)?;
+pub fn replace(path: &Path, file: &CompetitionFile) -> io::Result<()> {
+    let json = serde_json::to_vec_pretty(file)?;
     let temporary = temporary_path(path);
 
     let mut output = File::create(&temporary)?;
@@ -110,8 +111,7 @@ pub fn replace(path: &Path, file: &CompetitionFile) -> Result<(), SessionError> 
     drop(output);
 
     fs::rename(&temporary, path)?;
-    sync_folder(path)?;
-    Ok(())
+    sync_folder(path)
 }
 
 fn temporary_path(path: &Path) -> PathBuf {
