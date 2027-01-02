@@ -15,7 +15,7 @@
 
 ## 2. Competition file
 
-- [ ] 2.1 Create `crates/osm_session` and implement new/open/save with meet id,
+- [x] 2.1 Create `crates/osm_session` and implement new/open/save with meet id,
       platform number, schema and app versions, atomic writes and
       save-before-confirm; verify a test that kills the process mid-write leaves a
       readable file, and the second-platform, newer-file and unknown-field
