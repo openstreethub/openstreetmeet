@@ -7,7 +7,8 @@
 The system SHALL refuse rules with a negative minimum opener, a minimum jump or a
 record jump of zero or less for a contested lift, a negative tolerance, a weight
 class limit of zero or less, no division, or two divisions whose names differ only
-by case. It SHALL refuse an age range that holds no age, and name what is wrong.
+by case. It SHALL refuse an age range whose maximum is not above its minimum, and
+name what is wrong.
 
 #### Scenario: Bodyweight muscle-up
 

@@ -43,11 +43,11 @@ pub enum RulesError {
 /// Checks the rules of a meet.
 ///
 /// Call it when the organizer edits the rules, before you pass them to a
-/// [`Meet`](crate::Meet). Lifts outside the format are not checked.
+/// [`Meet`](crate::Meet). Ignores the lifts outside the format.
 ///
 /// # Errors
 ///
-/// Returns the first problem found.
+/// Returns the first error found.
 pub fn validate_rules(rules: &Rules) -> Result<(), RulesError> {
     if matches!(rules.ranking_formula, RankingFormula::Ris(_)) && !rules.format.is_full_total() {
         return Err(RulesError::RisNeedsAllLifts);
@@ -115,7 +115,7 @@ pub enum InventoryError {
 ///
 /// # Errors
 ///
-/// Returns the first problem found.
+/// Returns the first error found.
 pub fn validate_inventory(inventory: &Inventory) -> Result<(), InventoryError> {
     if inventory.bar.weight <= ZERO {
         return Err(InventoryError::WeightlessBar);

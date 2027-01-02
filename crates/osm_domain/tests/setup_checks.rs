@@ -100,7 +100,7 @@ fn refuses_two_divisions_with_the_same_name() {
 }
 
 #[test]
-fn refuses_an_age_range_without_any_age() {
+fn refuses_a_maximum_age_not_above_the_minimum() {
     assert!(AgeRange::new(18, Some(19)).is_some());
     assert!(AgeRange::new(35, None).is_some());
     assert_eq!(AgeRange::new(35, Some(35)), None);

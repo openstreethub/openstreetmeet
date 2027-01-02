@@ -326,11 +326,9 @@ pub struct AgeRange {
 }
 
 impl AgeRange {
-    /// Creates a range from an inclusive minimum age and an exclusive maximum
-    /// age, or returns `None` if it holds no age.
+    /// Creates a range of ages from `min` up to, but not including, `max`.
     ///
-    /// With a maximum of 35, an athlete aged 34 is in the range and one aged 35
-    /// is not.
+    /// Returns `None` if `max` is not greater than `min`.
     #[must_use]
     pub fn new(min: u8, max: Option<u8>) -> Option<Self> {
         max.is_none_or(|max| min < max).then_some(Self { min, max })
@@ -363,7 +361,9 @@ impl<'de> Deserialize<'de> for AgeRange {
         }
 
         let Fields { min, max } = Fields::deserialize(deserializer)?;
-        Self::new(min, max).ok_or_else(|| de::Error::custom("the age range holds no age"))
+        Self::new(min, max).ok_or_else(|| {
+            de::Error::custom("the maximum age must be greater than the minimum age")
+        })
     }
 }
 

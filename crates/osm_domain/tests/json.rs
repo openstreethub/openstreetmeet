@@ -191,7 +191,7 @@ fn refuses_a_blank_city() {
 }
 
 #[test]
-fn refuses_an_age_range_without_any_age() {
+fn refuses_a_maximum_age_below_the_minimum() {
     let range = json!({ "min": 35, "max": 18 });
     assert!(serde_json::from_value::<AgeRange>(range).is_err());
 }
