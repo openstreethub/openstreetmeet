@@ -1,8 +1,7 @@
 //! Domain types and rules for running a streetlifting competition.
 //!
-//! A [`Meet`] and everything in it implement serde's `Serialize` and
-//! `Deserialize`. Their JSON goes into the competition file, so renaming a field
-//! or a variant breaks the files people already have.
+//! The competition file stores a [`Meet`] as JSON. When you change one of its
+//! types, add a migration so that existing files still open.
 
 mod event;
 mod loading;
