@@ -120,7 +120,7 @@ fn keeps_the_last_saved_meet_when_saving_fails() {
 }
 
 #[test]
-fn records_events_with_the_platform_of_the_laptop() {
+fn records_events_with_the_platform_of_the_session() {
     let folder = TempDir::new().unwrap();
     let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
     let last = meet().events().last().unwrap().id;

@@ -19,7 +19,7 @@ pub struct Session {
 impl Session {
     /// Creates a competition file for a new meet.
     ///
-    /// `platform` is the platform that this laptop runs.
+    /// The session records events for `platform`.
     ///
     /// # Errors
     ///
@@ -98,10 +98,10 @@ impl Session {
         self.write(self.platform(), meet)
     }
 
-    /// Changes the platform that this laptop runs, and saves it.
+    /// Changes the platform that the session records events for, and saves it.
     ///
-    /// Call it after copying a competition file to the laptop of another platform.
-    /// Recorded events keep their platform.
+    /// Call it on a copy of a competition file to run another platform of the same
+    /// meet. Recorded events keep their platform.
     ///
     /// # Errors
     ///
@@ -119,7 +119,7 @@ impl Session {
         Ok(())
     }
 
-    /// Records what happened on this laptop's platform and saves the meet.
+    /// Records what happened on the session's platform and saves the meet.
     ///
     /// Check the event against the rules first, for example with
     /// [`validate_declaration`](osm_domain::validate_declaration).
@@ -156,7 +156,7 @@ impl Session {
         self.file.meet_id
     }
 
-    /// Returns the platform that this laptop runs.
+    /// Returns the platform that the session records events for.
     #[must_use]
     pub const fn platform(&self) -> PlatformNumber {
         self.file.platform
