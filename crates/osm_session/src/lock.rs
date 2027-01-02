@@ -4,22 +4,36 @@ use std::path::{Path, PathBuf};
 
 use crate::file::{SessionError, with_suffix};
 
-/// Prevents other sessions from opening a competition file.
+/// An exclusive lock on a competition file.
 ///
-/// Returns the locked `<path>.lock` file. Drop it to release the lock, but do not
-/// delete it from the disk: another app may be opening it.
+/// The lock is released when this value is dropped, or when the process ends.
 ///
-/// The competition file itself cannot hold the lock, because each save replaces it.
-pub fn acquire(path: &Path) -> Result<File, SessionError> {
-    let lock = File::options()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(with_suffix(path, ".lock"))?;
-    match lock.try_lock() {
-        Ok(()) => Ok(lock),
-        Err(TryLockError::WouldBlock) => Err(SessionError::AlreadyOpen),
-        Err(TryLockError::Error(error)) => Err(error.into()),
+/// It is held on a separate `<path>.lock` file, because each save replaces the
+/// competition file. The lock file is never deleted: two sessions could otherwise
+/// lock the same path.
+#[derive(Debug)]
+pub struct FileLock {
+    _file: File,
+}
+
+impl FileLock {
+    /// Acquires the lock, without waiting for it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SessionError::AlreadyOpen`] if another session holds the lock, or
+    /// [`SessionError::Io`] if the lock file cannot be opened or locked.
+    pub fn acquire(path: &Path) -> Result<Self, SessionError> {
+        let file = File::options()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(with_suffix(path, ".lock"))?;
+        match file.try_lock() {
+            Ok(()) => Ok(Self { _file: file }),
+            Err(TryLockError::WouldBlock) => Err(SessionError::AlreadyOpen),
+            Err(TryLockError::Error(error)) => Err(error.into()),
+        }
     }
 }
 

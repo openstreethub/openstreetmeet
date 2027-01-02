@@ -1,4 +1,4 @@
-use std::fs::{self, File};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -8,7 +8,7 @@ use osm_domain::{Event, EventKind, Meet, PlatformNumber};
 
 use crate::backup::{self, Backup};
 use crate::file::{self, CompetitionFile, MeetId, SessionError};
-use crate::lock;
+use crate::lock::{self, FileLock};
 use crate::merge::{self, Merge, MergeError};
 
 /// A meet opened from its competition file.
@@ -20,7 +20,7 @@ pub struct Session {
     path: PathBuf,
     file: CompetitionFile,
     backup_error: Option<io::Error>,
-    _lock: File,
+    _lock: FileLock,
 }
 
 impl Session {
@@ -39,7 +39,7 @@ impl Session {
         meet: Meet,
     ) -> Result<Self, SessionError> {
         let path = path.into();
-        let lock = lock::acquire(&path)?;
+        let lock = FileLock::acquire(&path)?;
         let file = CompetitionFile::new(MeetId::random(), platform, meet);
         file::create(&path, &file)?;
         Ok(Self {
@@ -60,9 +60,9 @@ impl Session {
     /// [`SessionError::Io`] if it cannot be read or locked.
     pub fn open(path: impl Into<PathBuf>) -> Result<Self, SessionError> {
         let path = lock::follow_link(path.into())?;
-        // Fail before `acquire` creates a lock file for a missing file.
+        // Fail before `FileLock::acquire` creates a lock file for a missing file.
         fs::metadata(&path)?;
-        let lock = lock::acquire(&path)?;
+        let lock = FileLock::acquire(&path)?;
         let file = file::read(&path)?;
         Ok(Self {
             path,
@@ -94,7 +94,7 @@ impl Session {
     /// The competition file then stays in place.
     pub fn restore(backup: &Backup) -> Result<Self, SessionError> {
         let path = backup.competition().to_owned();
-        let lock = lock::acquire(&path)?;
+        let lock = FileLock::acquire(&path)?;
         let file = backup::restore(backup, now())?;
         Ok(Self {
             path,
