@@ -4,10 +4,12 @@ use std::path::{Path, PathBuf};
 
 use crate::file::{SessionError, with_suffix};
 
-/// Locks a competition file until the returned file is closed.
+/// Prevents other sessions from opening a competition file.
 ///
-/// The lock is on a separate file because each save replaces the competition
-/// file. Keep the lock file after closing: another app may already have it open.
+/// Returns the locked `<path>.lock` file. Drop it to release the lock, but do not
+/// delete it from the disk: another app may be opening it.
+///
+/// The competition file itself cannot hold the lock, because each save replaces it.
 pub fn acquire(path: &Path) -> Result<File, SessionError> {
     let lock = File::options()
         .write(true)
