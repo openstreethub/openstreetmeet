@@ -8,10 +8,11 @@ use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use osm_domain::{
-    AgeRange, AttemptId, Bodyweight, Color, Declaration, Division, Divisions, Entry, EntryId,
-    Event, EventId, EventKind, Flight, Format, Judgment, Lift, Mass, Meet, MeetDays, MeetDetails,
-    NonZeroMass, OrderTieBreak, Override, Plate, PlateStock, PlatformNumber, RankTieBreak,
-    RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClass, WeightClasses,
+    AgeRange, AthleteAction, AttemptAction, AttemptId, Bodyweight, Color, Declaration, Division,
+    Divisions, Entry, EntryId, Event, EventId, EventKind, Flight, Format, Judgment, Lift, Mass,
+    Meet, MeetDays, MeetDetails, NonZeroMass, OrderTieBreak, Override, Plate, PlateStock,
+    PlatformNumber, RankTieBreak, RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClass,
+    WeightClasses,
 };
 use serde_json::{Value, json};
 
@@ -81,7 +82,6 @@ fn every_kind_of_event() -> Vec<EventKind> {
         number: NonZeroU8::MIN,
     };
     let declaration = Declaration {
-        attempt,
         load: Mass::from_grams(21_250),
         targets_record: false,
     };
@@ -91,49 +91,77 @@ fn every_kind_of_event() -> Vec<EventKind> {
     let decision = Override::new("Martin", "Wrong load on the belt").unwrap();
 
     vec![
-        EventKind::Declared(declaration),
-        EventKind::DeclarationForced {
-            declaration,
-            decision: decision.clone(),
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::Declared(declaration),
         },
-        EventKind::LoadCorrected {
-            attempt,
-            load: Mass::from_grams(22_500),
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::DeclarationForced {
+                declaration,
+                decision: decision.clone(),
+            },
         },
-        EventKind::AttemptSkipped { attempt },
-        EventKind::Judged {
-            attempt,
-            judgment: no_lift.clone(),
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::LoadCorrected {
+                load: Mass::from_grams(22_500),
+            },
         },
-        EventKind::JudgmentCorrected {
-            attempt,
-            judgment: Judgment::GoodLift,
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::Skipped,
         },
-        EventKind::RetakeGranted {
-            attempt,
-            decision: decision.clone(),
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::Judged {
+                judgment: no_lift.clone(),
+            },
         },
-        EventKind::Appealed {
-            attempt,
-            granted: true,
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::JudgmentCorrected {
+                judgment: Judgment::GoodLift,
+            },
         },
-        EventKind::JudgmentOverridden {
-            attempt,
-            judgment: no_lift,
-            decision: decision.clone(),
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::RetakeGranted {
+                decision: decision.clone(),
+            },
         },
-        EventKind::Withdrawn {
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::Appealed { granted: true },
+        },
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::JudgmentOverridden {
+                judgment: no_lift,
+                decision: decision.clone(),
+            },
+        },
+        EventKind::Athlete {
             entry,
-            reason: Some("Shoulder injury".to_owned()),
+            action: AthleteAction::Withdrawn {
+                reason: Some("Shoulder injury".to_owned()),
+            },
         },
-        EventKind::WithdrawalReversed { entry },
-        EventKind::Disqualified {
+        EventKind::Athlete {
             entry,
-            decision: decision.clone(),
+            action: AthleteAction::WithdrawalReversed,
         },
-        EventKind::DisqualificationReversed {
+        EventKind::Athlete {
             entry,
-            decision: decision.clone(),
+            action: AthleteAction::Disqualified {
+                decision: decision.clone(),
+            },
+        },
+        EventKind::Athlete {
+            entry,
+            action: AthleteAction::DisqualificationReversed {
+                decision: decision.clone(),
+            },
         },
         EventKind::RulesChanged {
             rules: Box::new(Rules {

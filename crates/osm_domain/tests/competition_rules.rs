@@ -5,9 +5,9 @@ use std::num::NonZeroU8;
 
 use common::{details, inventory, replay, rules};
 use osm_domain::{
-    AttemptId, AttemptTable, Declaration, EntryId, Event, EventId, EventKind, Format, Judgment,
-    Lift, Mass, Meet, MeetStarted, NonZeroMass, Override, PlatformNumber, RuleViolation, Rules,
-    validate_declaration,
+    AttemptAction, AttemptId, AttemptTable, Declaration, EntryId, Event, EventId, EventKind,
+    Format, Judgment, Lift, Mass, Meet, MeetStarted, NonZeroMass, Override, PlatformNumber,
+    RuleViolation, Rules, validate_declaration,
 };
 
 #[test]
@@ -56,7 +56,10 @@ fn keeps_recorded_reason_when_rules_change() {
             seq: 1,
         },
         timestamp_ms: 0,
-        kind: EventKind::Judged { attempt, judgment },
+        kind: EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::Judged { judgment },
+        },
     }];
 
     rules
@@ -81,11 +84,13 @@ fn declared(attempt: AttemptId, load: Mass) -> AttemptTable {
                 seq: 1,
             },
             timestamp_ms: 0,
-            kind: EventKind::Declared(Declaration {
-                attempt,
-                load,
-                targets_record: false,
-            }),
+            kind: EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::Declared(Declaration {
+                    load,
+                    targets_record: false,
+                }),
+            },
         }],
     )
 }
@@ -104,11 +109,10 @@ fn checks_jump_against_rules_of_the_lift() {
     let second_attempt = |lift| {
         let attempts = declared(attempt(lift, 1), Mass::from_grams(100_000));
         let declaration = Declaration {
-            attempt: attempt(lift, 2),
             load: Mass::from_grams(101_250),
             targets_record: false,
         };
-        validate_declaration(&[], &attempts, &rules, declaration)
+        validate_declaration(&[], &attempts, &rules, attempt(lift, 2), declaration)
     };
 
     assert_eq!(second_attempt(Lift::Dip), Ok(()));
@@ -129,11 +133,16 @@ fn checks_attempt_count_against_rules_of_the_meet() {
     };
     let third_dip = |rules| {
         let declaration = Declaration {
-            attempt: attempt(Lift::Dip, 3),
             load: Mass::from_grams(40_000),
             targets_record: false,
         };
-        validate_declaration(&[], &AttemptTable::default(), rules, declaration)
+        validate_declaration(
+            &[],
+            &AttemptTable::default(),
+            rules,
+            attempt(Lift::Dip, 3),
+            declaration,
+        )
     };
 
     assert_eq!(third_dip(&three_attempts), Ok(()));
@@ -159,11 +168,17 @@ fn log(kinds: impl IntoIterator<Item = EventKind>) -> Vec<Event> {
         .collect()
 }
 
-const fn dip(number: u8, grams: u32) -> Declaration {
+const fn declaration(grams: u32) -> Declaration {
     Declaration {
-        attempt: attempt(Lift::Dip, number),
         load: Mass::from_grams(grams),
         targets_record: false,
+    }
+}
+
+const fn declared_dip(number: u8, grams: u32) -> EventKind {
+    EventKind::Attempt {
+        id: attempt(Lift::Dip, number),
+        action: AttemptAction::Declared(declaration(grams)),
     }
 }
 
@@ -193,18 +208,24 @@ fn dip_meet(kinds: impl IntoIterator<Item = EventKind>) -> Meet {
 fn keeps_corrected_events_and_rule_changes_in_log() {
     let first_dip = attempt(Lift::Dip, 1);
     let kinds = [
-        EventKind::Declared(dip(1, 45_000)),
-        EventKind::LoadCorrected {
-            attempt: first_dip,
-            load: Mass::from_grams(40_000),
+        declared_dip(1, 45_000),
+        EventKind::Attempt {
+            id: first_dip,
+            action: AttemptAction::LoadCorrected {
+                load: Mass::from_grams(40_000),
+            },
         },
-        EventKind::Judged {
-            attempt: first_dip,
-            judgment: Judgment::GoodLift,
+        EventKind::Attempt {
+            id: first_dip,
+            action: AttemptAction::Judged {
+                judgment: Judgment::GoodLift,
+            },
         },
-        EventKind::JudgmentCorrected {
-            attempt: first_dip,
-            judgment: Judgment::NoLift { reason: None },
+        EventKind::Attempt {
+            id: first_dip,
+            action: AttemptAction::JudgmentCorrected {
+                judgment: Judgment::NoLift { reason: None },
+            },
         },
         rules_changed(minimum_dip_jump(2_500)),
     ];
@@ -214,7 +235,7 @@ fn keeps_corrected_events_and_rule_changes_in_log() {
 
 #[test]
 fn replaces_rules_before_start() {
-    let mut meet = dip_meet([EventKind::Declared(dip(1, 40_000))]);
+    let mut meet = dip_meet([declared_dip(1, 40_000)]);
     let new_rules = minimum_dip_jump(2_500);
 
     assert_eq!(meet.set_rules(new_rules.clone()), Ok(()));
@@ -223,9 +244,11 @@ fn replaces_rules_before_start() {
 
 #[test]
 fn refuses_to_replace_rules_after_start() {
-    let judged = EventKind::Judged {
-        attempt: attempt(Lift::Dip, 1),
-        judgment: Judgment::GoodLift,
+    let judged = EventKind::Attempt {
+        id: attempt(Lift::Dip, 1),
+        action: AttemptAction::Judged {
+            judgment: Judgment::GoodLift,
+        },
     };
     for first_event in [judged, rules_changed(minimum_dip_jump(5_000))] {
         let mut meet = dip_meet([first_event]);
@@ -249,13 +272,20 @@ fn applies_last_recorded_rules() {
 #[test]
 fn keeps_accepted_declaration_after_rule_change() {
     let meet = dip_meet([
-        EventKind::Declared(dip(1, 40_000)),
-        EventKind::Declared(dip(2, 41_250)),
+        declared_dip(1, 40_000),
+        declared_dip(2, 41_250),
         rules_changed(minimum_dip_jump(2_500)),
     ]);
     let attempts = meet.attempts();
-    let third_dip =
-        |grams| validate_declaration(&meet.entries, &attempts, meet.rules(), dip(3, grams));
+    let third_dip = |grams| {
+        validate_declaration(
+            &meet.entries,
+            &attempts,
+            meet.rules(),
+            attempt(Lift::Dip, 3),
+            declaration(grams),
+        )
+    };
 
     let second_dip = attempts.get(attempt(Lift::Dip, 2));
     assert_eq!(second_dip.load, Some(Mass::from_grams(41_250)));

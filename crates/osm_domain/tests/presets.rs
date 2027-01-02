@@ -2,10 +2,10 @@ use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use osm_domain::{
-    AttemptId, AttemptTable, Bar, Bodyweight, Declaration, Entry, EntryError, EntryId, Event,
-    EventId, EventKind, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, NonZeroMass,
-    OrderTieBreak, PlatformNumber, RankingFormula, RisEdition, RuleViolation, Rules, Sex,
-    ShortText, WeightClass, default_preset, presets, validate_declaration, validate_entry,
+    AttemptAction, AttemptId, AttemptTable, Bar, Bodyweight, Declaration, Entry, EntryError,
+    EntryId, Event, EventId, EventKind, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails,
+    NonZeroMass, OrderTieBreak, PlatformNumber, RankingFormula, RisEdition, RuleViolation, Rules,
+    Sex, ShortText, WeightClass, default_preset, presets, validate_declaration, validate_entry,
 };
 
 const fn attempt(lift: Lift, number: u8) -> AttemptId {
@@ -44,8 +44,7 @@ fn declare(
     attempt: AttemptId,
     grams: u32,
 ) -> Result<(), RuleViolation> {
-    let declaration = |attempt, grams| Declaration {
-        attempt,
+    let declaration = |grams| Declaration {
         load: Mass::from_grams(grams),
         targets_record: false,
     };
@@ -57,10 +56,13 @@ fn declare(
                 seq,
             },
             timestamp_ms: 0,
-            kind: EventKind::Declared(declaration(attempt, grams)),
+            kind: EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::Declared(declaration(grams)),
+            },
         });
     }
-    validate_declaration(&[], &meet.attempts(), rules, declaration(attempt, grams))
+    validate_declaration(&[], &meet.attempts(), rules, attempt, declaration(grams))
 }
 
 fn fnsl() -> Rules {
@@ -259,12 +261,17 @@ fn edits_one_value_after_applying_preset() {
     meet.set_rules(edited).unwrap();
 
     let declaration = Declaration {
-        attempt: attempt(Lift::Dip, 3),
         load: Mass::from_grams(40_000),
         targets_record: false,
     };
     assert_eq!(
-        validate_declaration(&[], &AttemptTable::default(), meet.rules(), declaration),
+        validate_declaration(
+            &[],
+            &AttemptTable::default(),
+            meet.rules(),
+            attempt(Lift::Dip, 3),
+            declaration
+        ),
         Err(RuleViolation::TooManyAttempts { maximum })
     );
     assert_eq!(meet.rules().lifts, default_preset().rules.lifts);

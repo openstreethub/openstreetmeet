@@ -6,9 +6,9 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::rules;
 use osm_domain::{
-    AttemptId, AttemptTable, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind,
-    Format, Judgment, Lift, Mass, NonZeroMass, Override, PlatformNumber, RankTieBreak, Rules, Sex,
-    ShortText, WeightClass, class_places,
+    AttemptAction, AttemptId, AttemptTable, Bodyweight, Declaration, Entry, EntryId, Event,
+    EventId, EventKind, Format, Judgment, Lift, Mass, NonZeroMass, Override, PlatformNumber,
+    RankTieBreak, Rules, Sex, ShortText, WeightClass, class_places,
 };
 
 const ATHLETE: EntryId = EntryId(1);
@@ -27,12 +27,17 @@ fn table(attempts: impl IntoIterator<Item = (Lift, u8, u32, Judgment)>) -> Attem
             };
             let load = Mass::from_grams(grams);
             [
-                EventKind::Declared(Declaration {
-                    attempt,
-                    load,
-                    targets_record: false,
-                }),
-                EventKind::Judged { attempt, judgment },
+                EventKind::Attempt {
+                    id: attempt,
+                    action: AttemptAction::Declared(Declaration {
+                        load,
+                        targets_record: false,
+                    }),
+                },
+                EventKind::Attempt {
+                    id: attempt,
+                    action: AttemptAction::Judged { judgment },
+                },
             ]
         });
     replay(kinds)
@@ -92,14 +97,16 @@ fn break_pull_ties(
         };
         let load = Mass::from_grams(*grams);
         [
-            EventKind::Declared(Declaration {
-                attempt,
-                load,
-                targets_record: false,
-            }),
-            EventKind::Judged {
-                attempt,
-                judgment: GOOD,
+            EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::Declared(Declaration {
+                    load,
+                    targets_record: false,
+                }),
+            },
+            EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::Judged { judgment: GOOD },
             },
         ]
     }));
@@ -316,14 +323,16 @@ const fn good_lift(entry: u32, lift: Lift, number: u8, grams: u32) -> [EventKind
         number: NonZeroU8::new(number).unwrap(),
     };
     [
-        EventKind::Declared(Declaration {
-            attempt,
-            load: Mass::from_grams(grams),
-            targets_record: false,
-        }),
-        EventKind::Judged {
-            attempt,
-            judgment: GOOD,
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::Declared(Declaration {
+                load: Mass::from_grams(grams),
+                targets_record: false,
+            }),
+        },
+        EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::Judged { judgment: GOOD },
         },
     ]
 }
@@ -383,13 +392,13 @@ fn keeps_moment_total_was_reached_after_correction() {
     ]
     .concat();
     for judgment in [NO_LIFT, GOOD] {
-        kinds.push(EventKind::JudgmentCorrected {
-            attempt: AttemptId {
+        kinds.push(EventKind::Attempt {
+            id: AttemptId {
                 entry: EntryId(1),
                 lift: Lift::Pull,
                 number: NonZeroU8::MIN,
             },
-            judgment,
+            action: AttemptAction::JudgmentCorrected { judgment },
         });
     }
 
@@ -425,13 +434,15 @@ fn dates_total_from_retake() {
         lift: Lift::Pull,
         number: NonZeroU8::MIN,
     };
-    kinds.push(EventKind::RetakeGranted {
-        attempt,
-        decision: Override::new("Martin", "Belt loaded with 55 kg").unwrap(),
+    kinds.push(EventKind::Attempt {
+        id: attempt,
+        action: AttemptAction::RetakeGranted {
+            decision: Override::new("Martin", "Belt loaded with 55 kg").unwrap(),
+        },
     });
-    kinds.push(EventKind::Judged {
-        attempt,
-        judgment: GOOD,
+    kinds.push(EventKind::Attempt {
+        id: attempt,
+        action: AttemptAction::Judged { judgment: GOOD },
     });
 
     assert_eq!(
