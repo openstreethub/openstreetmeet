@@ -63,7 +63,7 @@ impl Session {
         &self.file.meet
     }
 
-    /// Returns the id of the meet, the same in every copy of its file.
+    /// Returns the id of the meet.
     #[must_use]
     pub const fn meet_id(&self) -> MeetId {
         self.file.meet_id

@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 const SCHEMA_VERSION: u32 = 1;
 
-/// Identifies a meet across all the copies of its file.
+/// A stable id that identifies the same meet across different files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct MeetId(Uuid);
 
