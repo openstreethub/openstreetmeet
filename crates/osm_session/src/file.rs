@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 const SCHEMA_VERSION: u32 = 1;
 
-/// A stable id that identifies the same meet across different files.
+/// A stable id that identifies a meet across different files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct MeetId(Uuid);
 
@@ -99,8 +99,7 @@ pub fn create(path: &Path, file: &CompetitionFile) -> Result<(), SessionError> {
     })
 }
 
-/// Writes the whole file under another name first, so a crash never leaves a
-/// partial competition file.
+/// Crash-free replace file
 pub fn replace(path: &Path, file: &CompetitionFile) -> Result<(), SessionError> {
     let json = serde_json::to_vec_pretty(file).map_err(io::Error::from)?;
     let temporary = temporary_path(path);
@@ -121,8 +120,7 @@ fn temporary_path(path: &Path) -> PathBuf {
     name.into()
 }
 
-/// Makes the rename survive a power cut, which Unix only guarantees once the
-/// folder is synced.
+/// Makes a rename survive a power cut.
 #[cfg(unix)]
 fn sync_folder(path: &Path) -> io::Result<()> {
     let folder = match path.parent() {
