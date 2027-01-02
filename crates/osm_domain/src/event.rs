@@ -5,7 +5,7 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 use thiserror::Error;
 
 use crate::record::raised_load;
-use crate::{Entry, EntryId, Format, Lift, Mass, Rules};
+use crate::{Entry, EntryId, Format, Lift, Mass, PlatformNumber, Rules};
 
 /// Identifies one attempt of an athlete.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -27,7 +27,7 @@ pub struct EventId {
     /// A number greater than that of every event in the log when this one was
     /// recorded.
     pub seq: u32,
-    pub platform: u16,
+    pub platform: PlatformNumber,
 }
 
 /// The result of a judged attempt.

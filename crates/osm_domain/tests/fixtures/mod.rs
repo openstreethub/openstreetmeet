@@ -3,8 +3,8 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use osm_domain::{
     AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
-    Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, RankTieBreak, Rules, Sex,
-    ShortText, WeightClass,
+    Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, PlatformNumber, RankTieBreak,
+    Rules, Sex, ShortText, WeightClass,
 };
 
 use crate::common::rules;
@@ -21,7 +21,7 @@ pub const IVANOV: EntryId = EntryId(9);
 
 pub const FLIGHT_A: Flight = Flight {
     day: NonZeroU8::MIN,
-    platform: 1,
+    platform: PlatformNumber::new(1).unwrap(),
     letter: 'A',
 };
 pub const FLIGHT_B: Flight = Flight {
@@ -135,7 +135,10 @@ pub fn reference_meet() -> ReferenceMeet {
     let events = (1..)
         .zip(kinds)
         .map(|(seq, kind)| Event {
-            id: EventId { platform: 1, seq },
+            id: EventId {
+                platform: PlatformNumber::new(1).unwrap(),
+                seq,
+            },
             timestamp_ms: i64::from(seq),
             kind,
         })

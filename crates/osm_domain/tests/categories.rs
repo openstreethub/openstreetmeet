@@ -6,13 +6,13 @@ use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
     AgeRange, AttemptId, Bodyweight, Declaration, Division, Divisions, Entry, EntryError, EntryId,
-    Event, EventId, EventKind, Flight, Lift, Mass, NonZeroMass, Rules, Sex, ShortText, WeightClass,
-    WeightClasses, lifting_order, validate_entry,
+    Event, EventId, EventKind, Flight, Lift, Mass, NonZeroMass, PlatformNumber, Rules, Sex,
+    ShortText, WeightClass, WeightClasses, lifting_order, validate_entry,
 };
 
 const FLIGHT: Flight = Flight {
     day: NonZeroU8::MIN,
-    platform: 2,
+    platform: PlatformNumber::new(2).unwrap(),
     letter: 'B',
 };
 
@@ -61,7 +61,7 @@ fn order(assigned: Option<Flight>, flight: Flight) -> Vec<AttemptId> {
         &rules([Lift::Pull]),
         &[Event {
             id: EventId {
-                platform: 2,
+                platform: PlatformNumber::new(2).unwrap(),
                 seq: 1,
             },
             timestamp_ms: 0,
@@ -92,7 +92,7 @@ fn lists_entry_only_in_its_flight() {
             ..FLIGHT
         },
         Flight {
-            platform: 1,
+            platform: PlatformNumber::new(1).unwrap(),
             ..FLIGHT
         },
         Flight {

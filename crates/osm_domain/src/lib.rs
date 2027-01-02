@@ -27,8 +27,8 @@ pub use loading::{Bar, Color, ImpossibleLoad, Inventory, Plate, PlateStock};
 pub use mass::{Bodyweight, BodyweightError, Mass, MassError, NonZeroMass};
 pub use meet::{
     AgeRange, AgeRangeError, Division, Divisions, DivisionsError, Entry, EntryError, EntryId,
-    Flight, Meet, MeetDays, MeetDaysError, MeetDetails, MeetStarted, Sex, WeightClass,
-    WeightClasses, validate_entry,
+    Flight, Meet, MeetDays, MeetDaysError, MeetDetails, MeetStarted, PlatformNumber, Sex,
+    WeightClass, WeightClasses, validate_entry,
 };
 pub use order::{current_attempt, lifting_order};
 pub use presets::{Preset, default_preset, presets};

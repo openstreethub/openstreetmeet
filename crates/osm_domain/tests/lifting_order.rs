@@ -6,15 +6,15 @@ use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
     AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
-    Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, Rules, Sex, ShortText, WeightClass,
-    current_attempt, lifting_order,
+    Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, PlatformNumber, Rules, Sex,
+    ShortText, WeightClass, current_attempt, lifting_order,
 };
 
 const A: EntryId = EntryId(1);
 const B: EntryId = EntryId(2);
 const FLIGHT: Flight = Flight {
     day: NonZeroU8::MIN,
-    platform: 1,
+    platform: PlatformNumber::new(1).unwrap(),
     letter: 'A',
 };
 const GOOD: Judgment = Judgment::GoodLift;
@@ -81,7 +81,10 @@ fn order_entries(
     let events: Vec<_> = (1..)
         .zip(kinds)
         .map(|(seq, kind)| Event {
-            id: EventId { platform: 1, seq },
+            id: EventId {
+                platform: PlatformNumber::new(1).unwrap(),
+                seq,
+            },
             timestamp_ms: i64::from(seq),
             kind,
         })

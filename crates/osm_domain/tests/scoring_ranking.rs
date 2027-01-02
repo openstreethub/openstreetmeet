@@ -7,8 +7,8 @@ use chrono::NaiveDate;
 use common::rules;
 use osm_domain::{
     AttemptId, AttemptTable, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind,
-    Format, Judgment, Lift, Mass, NonZeroMass, Override, RankTieBreak, Rules, Sex, ShortText,
-    WeightClass, class_places,
+    Format, Judgment, Lift, Mass, NonZeroMass, Override, PlatformNumber, RankTieBreak, Rules, Sex,
+    ShortText, WeightClass, class_places,
 };
 
 const ATHLETE: EntryId = EntryId(1);
@@ -50,7 +50,10 @@ fn log(platform: u16, kinds: impl IntoIterator<Item = EventKind>) -> Vec<Event> 
     (1..)
         .zip(kinds)
         .map(|(seq, kind)| Event {
-            id: EventId { platform, seq },
+            id: EventId {
+                platform: PlatformNumber::new(platform).unwrap(),
+                seq,
+            },
             timestamp_ms: i64::from(seq),
             kind,
         })

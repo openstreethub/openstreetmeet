@@ -6,7 +6,7 @@ use std::num::NonZeroU8;
 use common::{details, inventory, replay, rules};
 use osm_domain::{
     AttemptId, AttemptTable, Declaration, EntryId, Event, EventId, EventKind, Format, Judgment,
-    Lift, Mass, Meet, MeetStarted, NonZeroMass, Override, RuleViolation, Rules,
+    Lift, Mass, Meet, MeetStarted, NonZeroMass, Override, PlatformNumber, RuleViolation, Rules,
     validate_declaration,
 };
 
@@ -52,7 +52,7 @@ fn keeps_recorded_reason_when_rules_change() {
     };
     let events = [Event {
         id: EventId {
-            platform: 1,
+            platform: PlatformNumber::new(1).unwrap(),
             seq: 1,
         },
         timestamp_ms: 0,
@@ -77,7 +77,7 @@ fn declared(attempt: AttemptId, load: Mass) -> AttemptTable {
         &rules([Lift::Dip]),
         &[Event {
             id: EventId {
-                platform: 1,
+                platform: PlatformNumber::new(1).unwrap(),
                 seq: 1,
             },
             timestamp_ms: 0,
@@ -149,7 +149,10 @@ fn log(kinds: impl IntoIterator<Item = EventKind>) -> Vec<Event> {
     (1..)
         .zip(kinds)
         .map(|(seq, kind)| Event {
-            id: EventId { platform: 1, seq },
+            id: EventId {
+                platform: PlatformNumber::new(1).unwrap(),
+                seq,
+            },
             timestamp_ms: i64::from(seq),
             kind,
         })
