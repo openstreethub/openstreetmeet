@@ -6,7 +6,8 @@ use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
     AttemptId, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight, Judgment, Lift,
-    Mass, OrderTieBreak, Override, Rules, Sex, WeightClass, current_attempt, lifting_order,
+    Mass, NonZeroMass, OrderTieBreak, Override, Rules, Sex, WeightClass, current_attempt,
+    lifting_order,
 };
 
 const A: EntryId = EntryId(1);
@@ -48,7 +49,7 @@ fn entry(id: EntryId, name: &str, bodyweight: f64) -> Entry {
         id,
         name: name.to_owned(),
         sex: Sex::M,
-        weight_class: WeightClass::UpTo(Mass::from_grams(73_000)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
         division: "Open".to_owned(),
         guest: false,
@@ -268,7 +269,7 @@ fn places_skipped_previous_attempt_last() {
 fn ignores_weight_class_within_flight() {
     let c = EntryId(3);
     let lighter_class = Entry {
-        weight_class: WeightClass::UpTo(Mass::from_grams(66_000)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(66_000).unwrap()),
         ..entry(B, "Bauer", 65.0)
     };
     let order = order_entries(

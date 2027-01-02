@@ -1,4 +1,5 @@
 use std::iter::Sum;
+use std::num::NonZeroU32;
 use std::ops::Add;
 
 use serde::{Deserialize, Serialize};
@@ -74,6 +75,36 @@ impl Mass {
     #[must_use]
     pub fn pounds(self) -> f64 {
         self.kg() / KG_PER_POUND
+    }
+}
+
+/// A mass above zero.
+///
+/// # Examples
+///
+/// ```
+/// use osm_domain::NonZeroMass;
+///
+/// assert!(NonZeroMass::from_grams(1_250).is_some());
+/// assert!(NonZeroMass::from_grams(0).is_none());
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct NonZeroMass(NonZeroU32);
+
+impl NonZeroMass {
+    /// Creates a mass from a number of grams, or returns `None` if it is zero.
+    #[must_use]
+    pub const fn from_grams(grams: u32) -> Option<Self> {
+        match NonZeroU32::new(grams) {
+            Some(grams) => Some(Self(grams)),
+            None => None,
+        }
+    }
+
+    /// Returns the mass as a [`Mass`].
+    #[must_use]
+    pub const fn get(self) -> Mass {
+        Mass(self.0.get())
     }
 }
 

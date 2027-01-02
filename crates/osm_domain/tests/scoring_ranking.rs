@@ -7,7 +7,8 @@ use chrono::NaiveDate;
 use common::rules;
 use osm_domain::{
     AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId, EventKind, Format,
-    Judgment, Lift, Mass, Override, RankTieBreak, Rules, Sex, WeightClass, class_places,
+    Judgment, Lift, Mass, NonZeroMass, Override, RankTieBreak, Rules, Sex, WeightClass,
+    class_places,
 };
 
 const ATHLETE: EntryId = EntryId(1);
@@ -61,7 +62,7 @@ fn men_73(id: u32) -> Entry {
         id: EntryId(id),
         name: format!("Athlete {id}"),
         sex: Sex::M,
-        weight_class: WeightClass::UpTo(Mass::from_grams(73_000)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
         division: "Open".to_owned(),
         guest: false,
@@ -199,7 +200,7 @@ fn categories_are_ranked_apart() {
         ..men_73(2)
     };
     let heavier = Entry {
-        weight_class: WeightClass::Over(Mass::from_grams(101_000)),
+        weight_class: WeightClass::Over(NonZeroMass::from_grams(101_000).unwrap()),
         ..men_73(3)
     };
     let master = Entry {

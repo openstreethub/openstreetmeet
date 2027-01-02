@@ -5,9 +5,9 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
-    AgeRange, AttemptId, Declaration, Division, Entry, EntryError, EntryId, Event, EventId,
-    EventKind, Flight, Lift, Mass, Rules, Sex, WeightClass, WeightClasses, lifting_order,
-    validate_entry,
+    AgeRange, AttemptId, Declaration, Division, Divisions, Entry, EntryError, EntryId, Event,
+    EventId, EventKind, Flight, Lift, Mass, NonZeroMass, Rules, Sex, ShortText, WeightClass,
+    WeightClasses, lifting_order, validate_entry,
 };
 
 const FLIGHT: Flight = Flight {
@@ -29,11 +29,11 @@ const fn date(year: i32, month: u32, day: u32) -> NaiveDate {
 }
 
 const fn up_to(kg: u32) -> WeightClass {
-    WeightClass::UpTo(Mass::from_grams(kg * 1_000))
+    WeightClass::UpTo(NonZeroMass::from_grams(kg * 1_000).unwrap())
 }
 
 const fn over(kg: u32) -> WeightClass {
-    WeightClass::Over(Mass::from_grams(kg * 1_000))
+    WeightClass::Over(NonZeroMass::from_grams(kg * 1_000).unwrap())
 }
 
 fn athlete(sex: Sex, weight_class: WeightClass) -> Entry {
@@ -125,7 +125,8 @@ fn rejects_weight_class_unknown_for_sex() {
 
 #[test]
 fn sorts_weight_classes_and_adds_open_class() {
-    let classes = WeightClasses::new([73, 66, 73].map(|kg| Mass::from_grams(kg * 1_000)));
+    let classes =
+        WeightClasses::new([73, 66, 73].map(|kg| NonZeroMass::from_grams(kg * 1_000).unwrap()));
     assert!(classes.iter().eq([up_to(66), up_to(73), over(73)]));
     assert_eq!(WeightClasses::new([]).iter().count(), 0);
 }
@@ -185,12 +186,13 @@ fn keeps_athlete_in_class_until_weighed() {
 /// Enters an athlete in a meet with Open (18 to 35) and Master (35 and up).
 fn enter(division: &str, date_of_birth: NaiveDate) -> Result<(), EntryError> {
     let rules = Rules {
-        divisions: [("Open", 18, Some(35)), ("Master", 35, None)]
-            .map(|(name, min, max)| Division {
-                name: name.to_owned(),
-                age: Some(AgeRange { min, max }),
-            })
-            .to_vec(),
+        divisions: Divisions::new([("Open", 18, Some(35)), ("Master", 35, None)].map(
+            |(name, min, max)| Division {
+                name: ShortText::new(name).unwrap(),
+                age: Some(AgeRange::new(min, max).unwrap()),
+            },
+        ))
+        .unwrap(),
         ..rules([Lift::Pull])
     };
     let entry = Entry {

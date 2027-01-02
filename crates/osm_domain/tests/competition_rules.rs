@@ -6,7 +6,8 @@ use std::num::NonZeroU8;
 use common::{details, inventory, replay, rules};
 use osm_domain::{
     AttemptId, AttemptTable, Declaration, EntryId, Event, EventId, EventKind, Format, Judgment,
-    Lift, Mass, Meet, MeetStarted, Override, RuleViolation, Rules, validate_declaration,
+    Lift, Mass, Meet, MeetStarted, NonZeroMass, Override, RuleViolation, Rules,
+    validate_declaration,
 };
 
 #[test]
@@ -165,7 +166,7 @@ const fn dip(number: u8, grams: u32) -> Declaration {
 
 fn minimum_dip_jump(grams: u32) -> Rules {
     let mut rules = rules([Lift::Dip]);
-    rules.lifts.dip.minimum_jump = Mass::from_grams(grams);
+    rules.lifts.dip.minimum_jump = NonZeroMass::from_grams(grams).unwrap();
     rules
 }
 

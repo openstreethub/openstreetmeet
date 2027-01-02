@@ -137,13 +137,15 @@ pub fn validate_declaration(
             && lift_rules
                 .record_micro_jumps
                 .iter()
-                .any(|&jump| load == previous + jump)
+                .any(|&jump| load == previous + jump.get())
     };
     match load.cmp(&previous) {
         Ordering::Less if !rules.decrease_allowed => Err(RuleViolation::LoadDecrease { previous }),
-        Ordering::Greater if load < previous + lift_rules.minimum_jump && !is_record_jump() => {
+        Ordering::Greater
+            if load < previous + lift_rules.minimum_jump.get() && !is_record_jump() =>
+        {
             Err(RuleViolation::JumpTooSmall {
-                minimum: lift_rules.minimum_jump,
+                minimum: lift_rules.minimum_jump.get(),
             })
         }
         _ => Ok(()),

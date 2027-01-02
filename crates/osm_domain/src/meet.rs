@@ -1,10 +1,13 @@
+use std::collections::HashSet;
 use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use serde::{Deserialize, Deserializer, Serialize, de};
 use thiserror::Error;
 
-use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules, ShortText};
+use crate::{
+    AttemptTable, Event, EventId, EventKind, Inventory, Mass, NonZeroMass, Rules, ShortText,
+};
 
 /// A Streetlifting meet.
 ///
@@ -15,7 +18,9 @@ use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules, Sho
 ///
 /// ```
 /// use chrono::NaiveDate;
-/// use osm_domain::{Bar, Inventory, Mass, Meet, MeetDays, MeetDetails, ShortText, default_preset};
+/// use osm_domain::{
+///     Bar, Inventory, Mass, Meet, MeetDays, MeetDetails, NonZeroMass, ShortText, default_preset,
+/// };
 ///
 /// let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
 /// let details = MeetDetails {
@@ -27,7 +32,7 @@ use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules, Sho
 /// };
 /// let inventory = Inventory {
 ///     bar: Bar {
-///         weight: Mass::from_grams(20_000),
+///         weight: NonZeroMass::from_grams(20_000).unwrap(),
 ///         collars: Mass::from_grams(5_000),
 ///     },
 ///     plates: Vec::new(),
@@ -252,14 +257,14 @@ pub enum Sex {
 #[serde(rename_all = "snake_case")]
 pub enum WeightClass {
     /// Up to and including a bodyweight, such as -73 kg.
-    UpTo(Mass),
+    UpTo(NonZeroMass),
     /// Above a bodyweight, such as +101 kg.
-    Over(Mass),
+    Over(NonZeroMass),
 }
 
 /// The weight classes of a sex.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
-pub struct WeightClasses(Vec<Mass>);
+pub struct WeightClasses(Vec<NonZeroMass>);
 
 impl WeightClasses {
     /// Creates the classes separated by the given limits.
@@ -270,9 +275,9 @@ impl WeightClasses {
     /// # Examples
     ///
     /// ```
-    /// use osm_domain::{Mass, WeightClass, WeightClasses};
+    /// use osm_domain::{NonZeroMass, WeightClass, WeightClasses};
     ///
-    /// let [light, heavy] = [66_000, 73_000].map(Mass::from_grams);
+    /// let [light, heavy] = [66_000, 73_000].map(|grams| NonZeroMass::from_grams(grams).unwrap());
     /// let classes = WeightClasses::new([heavy, light]);
     ///
     /// assert!(classes.iter().eq([
@@ -282,7 +287,7 @@ impl WeightClasses {
     /// ]));
     /// ```
     #[must_use]
-    pub fn new(limits: impl IntoIterator<Item = Mass>) -> Self {
+    pub fn new(limits: impl IntoIterator<Item = NonZeroMass>) -> Self {
         let mut limits: Vec<_> = limits.into_iter().collect();
         limits.sort_unstable();
         limits.dedup();
@@ -297,15 +302,19 @@ impl WeightClasses {
 
     fn lower_limit(&self, class: WeightClass) -> Option<Mass> {
         match class {
-            WeightClass::UpTo(limit) => self.0.iter().copied().rfind(|&below| below < limit),
-            WeightClass::Over(limit) => Some(limit),
+            WeightClass::UpTo(limit) => self
+                .0
+                .iter()
+                .rfind(|&&below| below < limit)
+                .map(|below| below.get()),
+            WeightClass::Over(limit) => Some(limit.get()),
         }
     }
 }
 
 impl<'de> Deserialize<'de> for WeightClasses {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Vec::<Mass>::deserialize(deserializer).map(Self::new)
+        Vec::<NonZeroMass>::deserialize(deserializer).map(Self::new)
     }
 }
 
@@ -313,27 +322,115 @@ impl<'de> Deserialize<'de> for WeightClasses {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Division {
-    pub name: String,
+    pub name: ShortText,
     /// The ages allowed in the division, or `None` if it has no age restriction.
     pub age: Option<AgeRange>,
 }
 
-/// A range of ages, in years.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AgeRange {
-    /// The minimum age, inclusive.
-    pub min: u8,
-    /// The maximum age, exclusive, or `None` if there is no maximum.
-    ///
-    /// With a maximum of 35, an athlete aged 34 is in the range and one aged 35
-    /// is not.
-    pub max: Option<u8>,
+/// The divisions of a meet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Divisions(Vec<Division>);
+
+/// An error returned when creating [`Divisions`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum DivisionsError {
+    /// There is no division.
+    #[error("a meet needs at least one division")]
+    Empty,
+    /// Two divisions have the same name, ignoring case.
+    #[error("two divisions have the same name")]
+    DuplicateName,
 }
 
+impl Divisions {
+    /// Creates the divisions of a meet, in the given order.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if there is no division or if two of them have the same
+    /// name.
+    pub fn new(divisions: impl IntoIterator<Item = Division>) -> Result<Self, DivisionsError> {
+        let divisions: Vec<_> = divisions.into_iter().collect();
+        if divisions.is_empty() {
+            return Err(DivisionsError::Empty);
+        }
+        let names: HashSet<_> = divisions
+            .iter()
+            .map(|division| division.name.as_str().to_lowercase())
+            .collect();
+        if names.len() < divisions.len() {
+            return Err(DivisionsError::DuplicateName);
+        }
+        Ok(Self(divisions))
+    }
+
+    /// Returns the divisions, in order.
+    #[must_use]
+    pub fn as_slice(&self) -> &[Division] {
+        &self.0
+    }
+}
+
+impl<'de> Deserialize<'de> for Divisions {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::new(Vec::deserialize(deserializer)?).map_err(de::Error::custom)
+    }
+}
+
+/// A range of ages, in years.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct AgeRange {
+    min: u8,
+    max: Option<u8>,
+}
+
+/// An error returned when creating an [`AgeRange`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("the maximum age must be greater than the minimum age")]
+pub struct AgeRangeError;
+
 impl AgeRange {
+    /// Creates a range of ages from `min` up to, but not including, `max`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `max` is not greater than `min`.
+    pub fn new(min: u8, max: Option<u8>) -> Result<Self, AgeRangeError> {
+        if max.is_none_or(|max| min < max) {
+            Ok(Self { min, max })
+        } else {
+            Err(AgeRangeError)
+        }
+    }
+
+    /// Returns the minimum age, inclusive.
+    #[must_use]
+    pub const fn min(self) -> u8 {
+        self.min
+    }
+
+    /// Returns the maximum age, exclusive, or `None` if there is no maximum.
+    #[must_use]
+    pub const fn max(self) -> Option<u8> {
+        self.max
+    }
+
     fn contains(self, age: u32) -> bool {
         age >= u32::from(self.min) && self.max.is_none_or(|max| age < u32::from(max))
+    }
+}
+
+impl<'de> Deserialize<'de> for AgeRange {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Fields {
+            min: u8,
+            max: Option<u8>,
+        }
+
+        let Fields { min, max } = Fields::deserialize(deserializer)?;
+        Self::new(min, max).map_err(de::Error::custom)
     }
 }
 
@@ -380,7 +477,7 @@ impl Entry {
 
     fn is_too_heavy(&self, bodyweight: Mass, rules: &Rules) -> bool {
         match self.weight_class {
-            WeightClass::UpTo(limit) => bodyweight > limit + rules.upper_tolerance,
+            WeightClass::UpTo(limit) => bodyweight > limit.get() + rules.upper_tolerance,
             WeightClass::Over(_) => false,
         }
     }
@@ -432,8 +529,9 @@ pub fn validate_entry(
 
     let division = rules
         .divisions
+        .as_slice()
         .iter()
-        .find(|division| division.name == entry.division)
+        .find(|division| division.name.as_str() == entry.division)
         .ok_or(EntryError::UnknownDivision)?;
     let age = meet_date.years_since(entry.date_of_birth);
     let accepts_age = division

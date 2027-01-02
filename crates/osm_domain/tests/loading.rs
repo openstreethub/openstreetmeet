@@ -1,7 +1,7 @@
 use chrono::NaiveDate;
 use osm_domain::{
-    Bar, Color, ImpossibleLoad, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, Plate,
-    PlateStock, ShortText, default_preset,
+    Bar, Color, ImpossibleLoad, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, NonZeroMass,
+    Plate, PlateStock, ShortText, default_preset,
 };
 
 fn details() -> MeetDetails {
@@ -18,7 +18,7 @@ fn details() -> MeetDetails {
 fn inventory<const N: usize>(plates: [(u32, usize); N]) -> Inventory {
     let plates = plates.map(|(grams, count)| PlateStock {
         plate: Plate {
-            weight: Mass::from_grams(grams),
+            weight: NonZeroMass::from_grams(grams).unwrap(),
             color: Color {
                 red: 255,
                 green: 0,
@@ -29,7 +29,7 @@ fn inventory<const N: usize>(plates: [(u32, usize); N]) -> Inventory {
     });
     Inventory {
         bar: Bar {
-            weight: Mass::from_grams(20_000),
+            weight: NonZeroMass::from_grams(20_000).unwrap(),
             collars: Mass::from_grams(5_000),
         },
         plates: plates.to_vec(),
@@ -38,7 +38,10 @@ fn inventory<const N: usize>(plates: [(u32, usize); N]) -> Inventory {
 
 fn load(inventory: &Inventory, lift: Lift, grams: u32) -> Result<Vec<u32>, ImpossibleLoad> {
     let plates = inventory.plates_for(lift, Mass::from_grams(grams))?;
-    Ok(plates.iter().map(|plate| plate.weight.grams()).collect())
+    Ok(plates
+        .iter()
+        .map(|plate| plate.weight.get().grams())
+        .collect())
 }
 
 const fn impossible(closest: u32) -> ImpossibleLoad {
@@ -149,7 +152,7 @@ fn shows_plate_weights_in_pounds() {
     let inventory = inventory([(20_000, 2)]);
     let meet = Meet::new(details(), default_preset().rules, Vec::new(), inventory);
 
-    let weight = meet.inventory.plates[0].plate.weight;
+    let weight = meet.inventory.plates[0].plate.weight.get();
     assert_eq!(weight, Mass::from_grams(20_000));
     assert_eq!(format!("{:.2}", weight.pounds()), "44.09");
 }

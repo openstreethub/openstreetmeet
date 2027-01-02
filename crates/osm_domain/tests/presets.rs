@@ -3,9 +3,9 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use osm_domain::{
     AttemptId, AttemptTable, Bar, Declaration, Entry, EntryError, EntryId, Event, EventId,
-    EventKind, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, OrderTieBreak, RankingFormula,
-    RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass, default_preset, presets,
-    validate_declaration, validate_entry,
+    EventKind, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, NonZeroMass, OrderTieBreak,
+    RankingFormula, RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass, default_preset,
+    presets, validate_declaration, validate_entry,
 };
 
 const fn attempt(lift: Lift, number: u8) -> AttemptId {
@@ -30,7 +30,7 @@ fn details() -> MeetDetails {
 const fn inventory() -> Inventory {
     Inventory {
         bar: Bar {
-            weight: Mass::from_grams(20_000),
+            weight: NonZeroMass::from_grams(20_000).unwrap(),
             collars: Mass::from_grams(5_000),
         },
         plates: Vec::new(),
@@ -73,7 +73,7 @@ fn weighed(grams: u32) -> Entry {
         name: "Alves".to_owned(),
         sex: Sex::M,
         date_of_birth: NaiveDate::default(),
-        weight_class: WeightClass::UpTo(Mass::from_grams(73_000)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         division: "Open".to_owned(),
         guest: false,
         bodyweight: Some(Mass::from_grams(grams)),
@@ -146,9 +146,15 @@ fn checks_loads_against_fnsl() {
     assert_eq!(opener(Lift::Squat, 22_500), below(25_000));
     assert_eq!(opener(Lift::Squat, 25_000), Ok(()));
 
-    assert_eq!(rules.lifts.squat.minimum_jump, Mass::from_grams(2_500));
+    assert_eq!(
+        rules.lifts.squat.minimum_jump,
+        NonZeroMass::from_grams(2_500).unwrap()
+    );
     for lift in [Lift::MuscleUp, Lift::Pull, Lift::Dip] {
-        assert_eq!(rules.lifts[lift].minimum_jump, Mass::from_grams(1_250));
+        assert_eq!(
+            rules.lifts[lift].minimum_jump,
+            NonZeroMass::from_grams(1_250).unwrap()
+        );
     }
 }
 

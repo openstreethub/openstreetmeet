@@ -4,13 +4,13 @@ use std::iter;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{Lift, Mass};
+use crate::{Lift, Mass, NonZeroMass};
 
 /// A weight plate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Plate {
-    pub weight: Mass,
+    pub weight: NonZeroMass,
     pub color: Color,
 }
 
@@ -27,7 +27,7 @@ pub struct PlateStock {
 #[serde(deny_unknown_fields)]
 pub struct Bar {
     /// The weight of the bar without collars.
-    pub weight: Mass,
+    pub weight: NonZeroMass,
     /// The weight of both collars.
     pub collars: Mass,
 }
@@ -74,7 +74,7 @@ impl Inventory {
     }
 
     fn plates_per_side(&self, load: Mass) -> Result<Vec<Plate>, ImpossibleLoad> {
-        let empty_bar = self.bar.weight + self.bar.collars;
+        let empty_bar = self.bar.weight.get() + self.bar.collars;
         let plates = load
             .checked_sub(empty_bar)
             .ok_or(ImpossibleLoad { closest: None })?;
@@ -124,7 +124,7 @@ fn find_plates(load: Mass, stock: &[PlateStock]) -> Result<Vec<Plate>, Impossibl
         for _ in 0..counts[&remaining] {
             loaded.push(plate);
             remaining = remaining
-                .checked_sub(plate.weight)
+                .checked_sub(plate.weight.get())
                 .expect("the loaded plates never exceed the load");
         }
     }
@@ -140,7 +140,7 @@ fn max_count_by_load(
 ) -> BTreeMap<Mass, usize> {
     let mut counts = BTreeMap::new();
     for &load in loads {
-        let heavier = iter::successors(Some(load), |&load| Some(load + stock.plate.weight));
+        let heavier = iter::successors(Some(load), |&load| Some(load + stock.plate.weight.get()));
         for (load, count) in heavier
             .take_while(|&load| load <= maximum)
             .zip(0..=stock.count)

@@ -19,7 +19,7 @@ pub fn raised_load(
         .collect();
     records.sort_unstable();
 
-    let minimum_jump = rules.lifts[id.lift].minimum_jump;
+    let minimum_jump = rules.lifts[id.lift].minimum_jump.get();
     Some(records.into_iter().fold(declared, |load, record| {
         if load == record {
             load + minimum_jump

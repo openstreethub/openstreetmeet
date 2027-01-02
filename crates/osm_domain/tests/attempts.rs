@@ -7,9 +7,9 @@ use chrono::NaiveDate;
 use common::{details, inventory, replay, rules};
 use osm_domain::{
     AppealError, Attempt, AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId,
-    EventKind, Flight, Judgment, Lift, LoadCorrectionError, Mass, Meet, Override, OverrideError,
-    RuleViolation, Rules, Sex, SkipError, WeightClass, proposed_load, validate_appeal,
-    validate_declaration, validate_load_correction, validate_skip,
+    EventKind, Flight, Judgment, Lift, LoadCorrectionError, Mass, Meet, NonZeroMass, Override,
+    OverrideError, RuleViolation, Rules, Sex, SkipError, WeightClass, proposed_load,
+    validate_appeal, validate_declaration, validate_load_correction, validate_skip,
 };
 
 const fn attempt(lift: Lift, number: u8) -> AttemptId {
@@ -259,7 +259,7 @@ fn change_third_squat(rules: &Rules, other_flight: char, grams: u32) -> Result<(
         id: EntryId(id),
         name: format!("Athlete {id}"),
         sex: Sex::M,
-        weight_class: WeightClass::UpTo(Mass::from_grams(73_000)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
         division: "Open".to_owned(),
         guest: false,
@@ -493,7 +493,7 @@ fn contender(id: u32) -> Entry {
         id: EntryId(id),
         name: format!("Athlete {id}"),
         sex: Sex::M,
-        weight_class: WeightClass::UpTo(Mass::from_grams(73_000)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
         division: "Open".to_owned(),
         guest: false,
@@ -662,7 +662,7 @@ fn ignores_records_of_other_categories_and_platforms() {
             ..other.clone()
         },
         Entry {
-            weight_class: WeightClass::UpTo(Mass::from_grams(80_000)),
+            weight_class: WeightClass::UpTo(NonZeroMass::from_grams(80_000).unwrap()),
             ..other.clone()
         },
         Entry {
@@ -1006,7 +1006,7 @@ fn rejects_load_correction_when_attempt_is_skipped() {
 
 fn minimum_pull_jump_changed(grams: u32) -> EventKind {
     let mut rules = rules([Lift::Pull]);
-    rules.lifts.pull.minimum_jump = Mass::from_grams(grams);
+    rules.lifts.pull.minimum_jump = NonZeroMass::from_grams(grams).unwrap();
     EventKind::RulesChanged {
         rules: Box::new(rules),
         decision: Override::new("Martin", "The 0.625 kg plates are missing").unwrap(),

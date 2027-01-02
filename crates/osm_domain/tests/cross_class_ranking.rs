@@ -7,8 +7,8 @@ use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
     AttemptId, Declaration, Entry, EntryId, Event, EventId, EventKind, Judgment, Lift, Mass,
-    RankTieBreak, RankingFormula, RisEdition, Rules, RulesError, Sex, WeightClass, class_places,
-    cross_class_places, presets, validate_rules,
+    NonZeroMass, RankTieBreak, RankingFormula, RisEdition, Rules, RulesError, Sex, WeightClass,
+    class_places, cross_class_places, presets, validate_rules,
 };
 
 const FULL_TOTAL: [Lift; 4] = [Lift::MuscleUp, Lift::Pull, Lift::Dip, Lift::Squat];
@@ -20,7 +20,7 @@ fn athlete(id: u32, sex: Sex, class_kg: u32, bodyweight: Option<u32>) -> Entry {
         name: format!("Athlete {id}"),
         sex,
         date_of_birth: NaiveDate::default(),
-        weight_class: WeightClass::UpTo(Mass::from_grams(class_kg * 1_000)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(class_kg * 1_000).unwrap()),
         division: "Open".to_owned(),
         guest: false,
         bodyweight: bodyweight.map(Mass::from_grams),

@@ -6,8 +6,8 @@ use chrono::NaiveDate;
 use common::rules;
 use osm_domain::{
     AthleteStatus, AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId, EventKind,
-    Flight, Judgment, Lift, Mass, Override, RankingFormula, RisEdition, RuleViolation, Rules, Sex,
-    WeightClass, class_places, cross_class_places, lifting_order, proposed_load,
+    Flight, Judgment, Lift, Mass, NonZeroMass, Override, RankingFormula, RisEdition, RuleViolation,
+    Rules, Sex, WeightClass, class_places, cross_class_places, lifting_order, proposed_load,
     validate_declaration,
 };
 
@@ -25,7 +25,7 @@ fn entry() -> Entry {
         id: ATHLETE,
         name: "Alves".to_owned(),
         sex: Sex::M,
-        weight_class: WeightClass::UpTo(Mass::from_grams(73_000)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
         division: "Open".to_owned(),
         guest: false,

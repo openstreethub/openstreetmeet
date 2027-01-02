@@ -3,8 +3,9 @@ use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use osm_domain::{
-    AttemptTable, Bar, Division, Entry, Event, Format, Inventory, Lift, LiftRules, Mass, Meet,
-    MeetDays, MeetDetails, PerLift, RankingFormula, Rules, Sex, ShortText, WeightClasses,
+    AttemptTable, Bar, Division, Divisions, Entry, Event, Format, Inventory, Lift, LiftRules, Mass,
+    Meet, MeetDays, MeetDetails, NonZeroMass, PerLift, RankingFormula, Rules, Sex, ShortText,
+    WeightClasses,
 };
 
 /// Returns the attempts of a meet after the given events.
@@ -32,7 +33,7 @@ pub fn details() -> MeetDetails {
 pub const fn inventory() -> Inventory {
     Inventory {
         bar: Bar {
-            weight: Mass::from_grams(20_000),
+            weight: NonZeroMass::from_grams(20_000).unwrap(),
             collars: Mass::from_grams(5_000),
         },
         plates: Vec::new(),
@@ -43,8 +44,10 @@ pub const fn inventory() -> Inventory {
 pub fn rules(lifts: impl IntoIterator<Item = Lift>) -> Rules {
     let upper_body = LiftRules {
         minimum_opener: Mass::from_grams(0),
-        minimum_jump: Mass::from_grams(1_250),
-        record_micro_jumps: [250, 500, 750, 1_000].map(Mass::from_grams).to_vec(),
+        minimum_jump: NonZeroMass::from_grams(1_250).unwrap(),
+        record_micro_jumps: [250, 500, 750, 1_000]
+            .map(|grams| NonZeroMass::from_grams(grams).unwrap())
+            .to_vec(),
         change_limits: HashMap::new(),
     };
     Rules {
@@ -56,8 +59,10 @@ pub fn rules(lifts: impl IntoIterator<Item = Lift>) -> Rules {
             dip: upper_body,
             squat: LiftRules {
                 minimum_opener: Mass::from_grams(25_000),
-                minimum_jump: Mass::from_grams(2_500),
-                record_micro_jumps: [500, 1_000, 1_500, 2_000].map(Mass::from_grams).to_vec(),
+                minimum_jump: NonZeroMass::from_grams(2_500).unwrap(),
+                record_micro_jumps: [500, 1_000, 1_500, 2_000]
+                    .map(|grams| NonZeroMass::from_grams(grams).unwrap())
+                    .to_vec(),
                 change_limits: HashMap::new(),
             },
         },
@@ -67,12 +72,11 @@ pub fn rules(lifts: impl IntoIterator<Item = Lift>) -> Rules {
             (Sex::F, weight_classes([52, 57, 63, 70])),
             (Sex::M, weight_classes([66, 73, 80, 87, 94, 101])),
         ]),
-        divisions: ["Open", "Master"]
-            .map(|name| Division {
-                name: name.to_owned(),
-                age: None,
-            })
-            .to_vec(),
+        divisions: Divisions::new(["Open", "Master"].map(|name| Division {
+            name: ShortText::new(name).unwrap(),
+            age: None,
+        }))
+        .unwrap(),
         upper_tolerance: Mass::from_grams(100),
         lower_tolerance: None,
         appeals_per_athlete: 1,
@@ -84,6 +88,8 @@ pub fn rules(lifts: impl IntoIterator<Item = Lift>) -> Rules {
 }
 
 fn weight_classes(limits_kg: impl IntoIterator<Item = u32>) -> WeightClasses {
-    let limits = limits_kg.into_iter().map(|kg| Mass::from_grams(kg * 1_000));
+    let limits = limits_kg
+        .into_iter()
+        .map(|kg| NonZeroMass::from_grams(kg * 1_000).unwrap());
     WeightClasses::new(limits)
 }

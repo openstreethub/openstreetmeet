@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::num::NonZeroU8;
 
 use crate::{
-    AgeRange, Division, Format, Lift, LiftRules, Mass, OrderTieBreak, PerLift, RankTieBreak,
-    RankingFormula, RisEdition, Rules, Sex, WeightClasses,
+    AgeRange, Division, Divisions, Format, Lift, LiftRules, Mass, NonZeroMass, OrderTieBreak,
+    PerLift, RankTieBreak, RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClasses,
 };
 
 /// A named set of rules to start a meet from.
@@ -30,15 +30,15 @@ pub fn default_preset() -> Preset {
 fn final_rep_2027() -> Preset {
     let upper_body = LiftRules {
         minimum_opener: Mass::from_grams(1_250),           // §1o
-        minimum_jump: Mass::from_grams(1_250),             // §1p
+        minimum_jump: above_zero(1_250),                   // §1p
         record_micro_jumps: grams([250, 500, 750, 1_000]), // §1r
         change_limits: HashMap::new(),
     };
     let squat = LiftRules {
         minimum_opener: Mass::from_grams(0),
-        minimum_jump: Mass::from_grams(2_500), // §1p
+        minimum_jump: above_zero(2_500),                       // §1p
         record_micro_jumps: grams([500, 1_000, 1_500, 2_000]), // §1r
-        change_limits: HashMap::from([(THREE, 2)]), // §5f
+        change_limits: HashMap::from([(THREE, 2)]),            // §5f
     };
     Preset {
         name: "FinalRep 2027.1".to_owned(),
@@ -55,10 +55,10 @@ fn final_rep_2027() -> Preset {
             decrease_allowed: false,
             round_decrease_allowed: false,    // §5b
             weight_classes: weight_classes(), // §2k
-            divisions: vec![Division {
-                name: "Open".to_owned(),
+            divisions: divisions([Division {
+                name: division_name("Open"),
                 age: None,
-            }],
+            }]),
             upper_tolerance: Mass::from_grams(100),     // §2h
             lower_tolerance: Some(Mass::from_grams(0)), // §2j
             appeals_per_athlete: 1,                     // §4.1e
@@ -76,13 +76,13 @@ fn final_rep_2027() -> Preset {
 fn fnsl_2026() -> Preset {
     let upper_body = LiftRules {
         minimum_opener: Mass::from_grams(1_250),           // §9.3
-        minimum_jump: Mass::from_grams(1_250),             // §9.4
+        minimum_jump: above_zero(1_250),                   // §9.4
         record_micro_jumps: grams([250, 500, 750, 1_000]), // §9.4
         change_limits: HashMap::new(),
     };
     let squat = LiftRules {
         minimum_opener: Mass::from_grams(25_000), // §9.3
-        minimum_jump: Mass::from_grams(2_500),    // §9.4
+        minimum_jump: above_zero(2_500),          // §9.4
         record_micro_jumps: grams([500, 1_000, 1_500, 2_000]), // §9.4
         change_limits: HashMap::new(),
     };
@@ -104,19 +104,16 @@ fn fnsl_2026() -> Preset {
             decrease_allowed: false, // §9.3
             round_decrease_allowed: false,
             weight_classes: weight_classes(), // §5.1a
-            divisions: vec![
+            divisions: divisions([
                 Division {
-                    name: "Open".to_owned(),
-                    age: Some(AgeRange {
-                        min: 18,
-                        max: Some(35),
-                    }), // §5.1b
+                    name: division_name("Open"),
+                    age: Some(age_range(18, Some(35))), // §5.1b
                 },
                 Division {
-                    name: "Master".to_owned(),
-                    age: Some(AgeRange { min: 35, max: None }), // §5.1b
+                    name: division_name("Master"),
+                    age: Some(age_range(35, None)), // §5.1b
                 },
-            ],
+            ]),
             upper_tolerance: Mass::from_grams(100),       // §6
             lower_tolerance: Some(Mass::from_grams(100)), // §6
             appeals_per_athlete: 1,                       // §10.4
@@ -130,8 +127,24 @@ fn fnsl_2026() -> Preset {
 
 const THREE: NonZeroU8 = NonZeroU8::new(3).unwrap();
 
-fn grams<const N: usize>(grams: [u32; N]) -> Vec<Mass> {
-    grams.map(Mass::from_grams).to_vec()
+fn division_name(name: &str) -> ShortText {
+    ShortText::new(name).expect("the presets have valid division names")
+}
+
+fn age_range(min: u8, max: Option<u8>) -> AgeRange {
+    AgeRange::new(min, max).expect("the presets have valid age ranges")
+}
+
+fn divisions<const N: usize>(divisions: [Division; N]) -> Divisions {
+    Divisions::new(divisions).expect("the presets have valid divisions")
+}
+
+const fn above_zero(grams: u32) -> NonZeroMass {
+    NonZeroMass::from_grams(grams).unwrap()
+}
+
+fn grams<const N: usize>(grams: [u32; N]) -> Vec<NonZeroMass> {
+    grams.map(above_zero).to_vec()
 }
 
 fn weight_classes() -> HashMap<Sex, WeightClasses> {

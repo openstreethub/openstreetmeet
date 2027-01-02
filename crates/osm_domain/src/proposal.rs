@@ -19,7 +19,7 @@ pub fn proposed_load(attempts: &AttemptTable, rules: &Rules, attempt: AttemptId)
     let previous = attempts.previous_attempt(attempt)?;
     let load = previous.load?;
     match previous.judgment? {
-        Judgment::GoodLift => Some(load + rules.lifts[attempt.lift].minimum_jump),
+        Judgment::GoodLift => Some(load + rules.lifts[attempt.lift].minimum_jump.get()),
         Judgment::NoLift { .. } => Some(load),
     }
 }
