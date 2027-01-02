@@ -108,7 +108,7 @@ impl NonZeroMass {
     }
 }
 
-/// An athlete's bodyweight, from 20 to 300 kg.
+/// An athlete's bodyweight, between [`MIN`](Self::MIN) and [`MAX`](Self::MAX).
 ///
 /// # Examples
 ///
@@ -124,7 +124,11 @@ pub struct Bodyweight(Mass);
 
 /// An error returned when a mass is not a valid [`Bodyweight`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("the bodyweight must be between 20 and 300 kg")]
+#[error(
+    "the bodyweight must be between {} and {} kg",
+    Bodyweight::MIN.kg(),
+    Bodyweight::MAX.kg()
+)]
 pub struct BodyweightError;
 
 impl Bodyweight {
@@ -211,7 +215,7 @@ mod tests {
     }
 
     #[test]
-    fn bodyweight_outside_20_to_300_kg_is_refused() {
+    fn bodyweight_outside_the_limits_is_refused() {
         for grams in [20_000, 72_400, 300_000] {
             assert!(Bodyweight::new(Mass::from_grams(grams)).is_ok());
         }
@@ -221,6 +225,14 @@ mod tests {
                 Err(BodyweightError)
             );
         }
+    }
+
+    #[test]
+    fn bodyweight_error_names_the_limits() {
+        assert_eq!(
+            BodyweightError.to_string(),
+            "the bodyweight must be between 20 and 300 kg"
+        );
     }
 
     #[test]
