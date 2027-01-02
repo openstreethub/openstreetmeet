@@ -1,4 +1,7 @@
 //! Domain types and rules for running a streetlifting competition.
+//!
+//! The competition file stores a [`Meet`] as JSON. When you change one of its
+//! types, add a migration so that existing files still open.
 
 mod event;
 mod loading;
