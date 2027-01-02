@@ -16,14 +16,15 @@
 ## 2. Competition file
 
 - [ ] 2.1 Create `crates/osm_session` and implement new/open/save with meet id,
-      platform number, atomic writes and save-before-confirm; verify a test that
-      kills the process mid-write leaves a readable file, and the second-platform
-      scenario
+      platform number, schema and app versions, atomic writes and
+      save-before-confirm; verify a test that kills the process mid-write leaves a
+      readable file, and the second-platform, newer-file and unknown-field
+      scenarios
 - [ ] 2.2 Implement backups in the write path (5 minutes since the newest one)
       with pruning and "open backup"; verify tests for the 5-minute interval,
       no backup without a new event, and the 50-file limit
-- [ ] 2.3 Implement schema version check and the migration runner; verify tests
-      for an old file (migrated, original kept) and a newer file (refused)
+- [ ] 2.3 Implement the migration runner, and keep an example file of each schema
+      version in the tests; verify the old-file scenario
 - [ ] 2.4 Implement merge of another platform's file, with the list of entries that
       differ; verify the weigh-in-on-the-other-laptop, two-platform,
       same-platform-number, athlete-recorded-on-both-laptops, different-meet,
@@ -90,9 +91,11 @@
 - [ ] 6.3 Open the email draft and show the zip; verify the send-after-the-meet
       and no-mail-program scenarios
 
-## 7. Dry run
+## 7. User guide and dry run
 
-- [ ] 7.1 Run the reference mock competition end to end on Windows with the
+- [ ] 7.1 Write the user guide, which asks for the same version of the app on every
+      laptop; verify that a volunteer can prepare a two-platform meet with it
+- [ ] 7.2 Run the reference mock competition end to end on Windows with the
       network off; verify results match the `osm_domain` reference fixture
 
 ## Workflow follow-up

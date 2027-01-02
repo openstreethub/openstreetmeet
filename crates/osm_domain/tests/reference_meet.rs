@@ -1,3 +1,7 @@
+//! A whole meet, checked against results computed by hand.
+//!
+//! Changing one of these results is a breaking change.
+
 mod common;
 mod fixtures;
 
