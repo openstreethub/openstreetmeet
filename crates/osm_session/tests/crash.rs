@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::Duration;
 
-use osm_domain::{AthleteAction, EntryId, EventKind, Meet, PlatformNumber};
+use osm_domain::{EntryAction, EntryId, EventKind, Meet, PlatformNumber};
 use osm_session::Session;
 use tempfile::TempDir;
 
@@ -68,9 +68,9 @@ fn records_until_killed() {
     };
     let mut session = Session::open(path).unwrap();
     loop {
-        let withdrawal = EventKind::Athlete {
-            entry: EntryId(1),
-            action: AthleteAction::Withdrawn { reason: None },
+        let withdrawal = EventKind::Entry {
+            id: EntryId(1),
+            action: EntryAction::Withdrawn { reason: None },
         };
         session.record(withdrawal).unwrap();
         eprintln!("{}", session.meet().events().len());

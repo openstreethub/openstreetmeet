@@ -146,11 +146,8 @@ pub enum EventKind {
         id: AttemptId,
         action: AttemptAction,
     },
-    /// Something happened to an athlete.
-    Athlete {
-        entry: EntryId,
-        action: AthleteAction,
-    },
+    /// Something happened to an entry.
+    Entry { id: EntryId, action: EntryAction },
     /// The organizer changed the rules during the meet.
     RulesChanged {
         /// The complete rules from now on.
@@ -209,19 +206,19 @@ pub enum AttemptAction {
     },
 }
 
-/// What happened to an athlete.
+/// What happened to an entry.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
-pub enum AthleteAction {
+pub enum EntryAction {
     /// The athlete stopped competing, for example because of an injury.
     ///
-    /// To reverse it, record an [`AthleteAction::WithdrawalReversed`].
+    /// To reverse it, record an [`EntryAction::WithdrawalReversed`].
     Withdrawn { reason: Option<String> },
     /// The table reversed a withdrawal. The athlete keeps the loads they declared.
     WithdrawalReversed,
     /// The officials disqualified the athlete.
     ///
-    /// To reverse it, record an [`AthleteAction::DisqualificationReversed`].
+    /// To reverse it, record an [`EntryAction::DisqualificationReversed`].
     Disqualified { decision: Override },
     /// The officials reversed a disqualification.
     DisqualificationReversed { decision: Override },
@@ -254,14 +251,14 @@ pub struct Attempt {
 
 /// Whether an athlete is still competing.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct AthleteStatus {
+pub struct EntryStatus {
     /// Whether the athlete withdrew from the meet.
     pub withdrawn: bool,
     /// Whether the officials disqualified the athlete.
     pub disqualified: bool,
 }
 
-impl AthleteStatus {
+impl EntryStatus {
     /// Returns whether the athlete can no longer lift.
     #[must_use]
     pub const fn is_out(self) -> bool {
@@ -269,13 +266,13 @@ impl AthleteStatus {
     }
 }
 
-/// The current state of every attempt and athlete of a meet.
+/// The current state of every attempt and entry of a meet.
 ///
 /// Call [`Meet::attempts`](crate::Meet::attempts) to compute it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AttemptTable {
     attempts: HashMap<AttemptId, Attempt>,
-    athletes: HashMap<EntryId, AthleteStatus>,
+    statuses: HashMap<EntryId, EntryStatus>,
 }
 
 impl AttemptTable {
@@ -290,7 +287,7 @@ impl AttemptTable {
                 EventKind::Attempt { id, action } => {
                     table.apply_to_attempt(entries, current_rules, event.id, *id, action);
                 }
-                EventKind::Athlete { entry, action } => table.apply_to_athlete(*entry, action),
+                EventKind::Entry { id, action } => table.apply_to_entry(*id, action),
                 EventKind::RulesChanged { rules, .. } => current_rules = rules,
             }
         }
@@ -350,13 +347,13 @@ impl AttemptTable {
         }
     }
 
-    fn apply_to_athlete(&mut self, entry: EntryId, action: &AthleteAction) {
-        let status = self.athletes.entry(entry).or_default();
+    fn apply_to_entry(&mut self, id: EntryId, action: &EntryAction) {
+        let status = self.statuses.entry(id).or_default();
         match action {
-            AthleteAction::Withdrawn { .. } => status.withdrawn = true,
-            AthleteAction::WithdrawalReversed => status.withdrawn = false,
-            AthleteAction::Disqualified { .. } => status.disqualified = true,
-            AthleteAction::DisqualificationReversed { .. } => status.disqualified = false,
+            EntryAction::Withdrawn { .. } => status.withdrawn = true,
+            EntryAction::WithdrawalReversed => status.withdrawn = false,
+            EntryAction::Disqualified { .. } => status.disqualified = true,
+            EntryAction::DisqualificationReversed { .. } => status.disqualified = false,
         }
     }
 
@@ -405,10 +402,10 @@ impl AttemptTable {
         self.attempts.get(&id).cloned().unwrap_or_default()
     }
 
-    /// Returns whether an athlete is still competing.
+    /// Returns the status of an entry.
     #[must_use]
-    pub fn status(&self, entry: EntryId) -> AthleteStatus {
-        self.athletes.get(&entry).copied().unwrap_or_default()
+    pub fn status(&self, entry: EntryId) -> EntryStatus {
+        self.statuses.get(&entry).copied().unwrap_or_default()
     }
 
     pub(crate) fn previous_attempt(&self, attempt: AttemptId) -> Option<Attempt> {

@@ -34,7 +34,7 @@ pub fn validate_rules(rules: &Rules) -> Result<(), RulesError> {
 /// The rule a refused declaration breaks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum RuleViolation {
-    /// The athlete is [out](crate::AthleteStatus::is_out).
+    /// The athlete is [out](crate::EntryStatus::is_out).
     #[error("the athlete is out of the meet")]
     AthleteOut,
     /// The attempt is beyond the attempts allowed per lift.
