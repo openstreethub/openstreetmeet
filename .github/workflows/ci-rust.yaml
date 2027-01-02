@@ -93,14 +93,39 @@ jobs:
       - name: Run tests
         run: cargo nextest run --workspace --all-features --locked
 
+  test-session:
+    name: Session Tests (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            runner: windows-latest
+          - name: macOS
+            runner: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - name: Run the tests of the competition file
+        run: cargo test -p osm_session --locked
+
   ci-success:
     name: Rust CI Success
     runs-on: ubuntu-latest
     if: always()
-    needs: [changes, format, lint, test]
+    needs: [changes, format, lint, test, test-session]
     steps:
       - name: Check all jobs passed
+        env:
+          RUST_CHANGED: ${{ needs.changes.outputs.rust }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
+          echo "rust changed: $RUST_CHANGED, results: $RESULTS"
+          for result in $RESULTS; do
+            [[ "$result" == "success" ]] && continue
+            [[ "$result" == "skipped" && "$RUST_CHANGED" != "true" ]] && continue
             exit 1
-          fi
+          done
