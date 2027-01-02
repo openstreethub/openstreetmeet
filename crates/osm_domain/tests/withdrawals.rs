@@ -5,8 +5,8 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::rules;
 use osm_domain::{
-    AthleteAction, AthleteStatus, AttemptAction, AttemptId, AttemptTable, Bodyweight, Declaration,
-    Entry, EntryId, Event, EventId, EventKind, Flight, Judgment, Lift, Mass, NonZeroMass, Override,
+    AttemptAction, AttemptId, AttemptTable, Bodyweight, Declaration, Entry, EntryAction, EntryId,
+    EntryStatus, Event, EventId, EventKind, Flight, Judgment, Lift, Mass, NonZeroMass, Override,
     PlatformNumber, RankingFormula, RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass,
     class_places, cross_class_places, lifting_order, proposed_load, validate_declaration,
 };
@@ -79,9 +79,9 @@ fn good_lifts(entry: EntryId, lifts: &[Lift], grams: u32) -> impl Iterator<Item 
 }
 
 fn withdrawn() -> EventKind {
-    EventKind::Athlete {
-        entry: ATHLETE,
-        action: AthleteAction::Withdrawn {
+    EventKind::Entry {
+        id: ATHLETE,
+        action: EntryAction::Withdrawn {
             reason: Some("Shoulder injury".to_owned()),
         },
     }
@@ -92,18 +92,18 @@ fn decision() -> Override {
 }
 
 fn disqualified() -> EventKind {
-    EventKind::Athlete {
-        entry: ATHLETE,
-        action: AthleteAction::Disqualified {
+    EventKind::Entry {
+        id: ATHLETE,
+        action: EntryAction::Disqualified {
             decision: decision(),
         },
     }
 }
 
 fn disqualification_reversed() -> EventKind {
-    EventKind::Athlete {
-        entry: ATHLETE,
-        action: AthleteAction::DisqualificationReversed {
+    EventKind::Entry {
+        id: ATHLETE,
+        action: EntryAction::DisqualificationReversed {
             decision: decision(),
         },
     }
@@ -186,13 +186,13 @@ fn rejects_declaration_after_withdrawal() {
 #[test]
 fn restores_declarations_when_withdrawal_is_reversed() {
     let squat = attempt(Lift::Squat, 1);
-    let reversed = EventKind::Athlete {
-        entry: ATHLETE,
-        action: AthleteAction::WithdrawalReversed,
+    let reversed = EventKind::Entry {
+        id: ATHLETE,
+        action: EntryAction::WithdrawalReversed,
     };
     let attempts = replay([declared(Lift::Squat, 1, 180_000), withdrawn(), reversed]);
 
-    assert_eq!(attempts.status(ATHLETE), AthleteStatus::default());
+    assert_eq!(attempts.status(ATHLETE), EntryStatus::default());
     assert_eq!(attempts.get(squat).load, Some(Mass::from_grams(180_000)));
     assert_eq!(squat_order(&attempts), [squat]);
     assert_eq!(validate_squat(&attempts, 185_000), Ok(()));
@@ -293,16 +293,16 @@ fn proposes_nothing_when_athlete_is_out() {
 
 #[test]
 fn reverses_withdrawal_and_disqualification_separately() {
-    let reversed = EventKind::Athlete {
-        entry: ATHLETE,
-        action: AthleteAction::WithdrawalReversed,
+    let reversed = EventKind::Entry {
+        id: ATHLETE,
+        action: EntryAction::WithdrawalReversed,
     };
     let out = [withdrawn(), disqualified()];
 
     let still_disqualified = replay(out.clone().into_iter().chain([reversed]));
     assert_eq!(
         still_disqualified.status(ATHLETE),
-        AthleteStatus {
+        EntryStatus {
             withdrawn: false,
             disqualified: true,
         }
@@ -311,7 +311,7 @@ fn reverses_withdrawal_and_disqualification_separately() {
     let still_withdrawn = replay(out.into_iter().chain([disqualification_reversed()]));
     assert_eq!(
         still_withdrawn.status(ATHLETE),
-        AthleteStatus {
+        EntryStatus {
             withdrawn: true,
             disqualified: false,
         }

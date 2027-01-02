@@ -8,11 +8,10 @@ use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use osm_domain::{
-    AgeRange, AthleteAction, AttemptAction, AttemptId, Bodyweight, Color, Declaration, Division,
-    Divisions, Entry, EntryId, Event, EventId, EventKind, Flight, Format, Judgment, Lift, Mass,
-    Meet, MeetDays, MeetDetails, NonZeroMass, OrderTieBreak, Override, Plate, PlateStock,
-    PlatformNumber, RankTieBreak, RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClass,
-    WeightClasses,
+    AgeRange, AttemptAction, AttemptId, Bodyweight, Color, Declaration, Division, Divisions, Entry,
+    EntryAction, EntryId, Event, EventId, EventKind, Flight, Format, Judgment, Lift, Mass, Meet,
+    MeetDays, MeetDetails, NonZeroMass, OrderTieBreak, Override, Plate, PlateStock, PlatformNumber,
+    RankTieBreak, RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClass, WeightClasses,
 };
 use serde_json::{Value, json};
 
@@ -141,25 +140,25 @@ fn every_kind_of_event() -> Vec<EventKind> {
                 decision: decision.clone(),
             },
         },
-        EventKind::Athlete {
-            entry,
-            action: AthleteAction::Withdrawn {
+        EventKind::Entry {
+            id: entry,
+            action: EntryAction::Withdrawn {
                 reason: Some("Shoulder injury".to_owned()),
             },
         },
-        EventKind::Athlete {
-            entry,
-            action: AthleteAction::WithdrawalReversed,
+        EventKind::Entry {
+            id: entry,
+            action: EntryAction::WithdrawalReversed,
         },
-        EventKind::Athlete {
-            entry,
-            action: AthleteAction::Disqualified {
+        EventKind::Entry {
+            id: entry,
+            action: EntryAction::Disqualified {
                 decision: decision.clone(),
             },
         },
-        EventKind::Athlete {
-            entry,
-            action: AthleteAction::DisqualificationReversed {
+        EventKind::Entry {
+            id: entry,
+            action: EntryAction::DisqualificationReversed {
                 decision: decision.clone(),
             },
         },

@@ -10,7 +10,7 @@ use crate::{Attempt, AttemptId, AttemptTable, Entry, EntryId, Flight, Lift, Orde
 ///
 /// Leaves out attempts that are undeclared, skipped, already judged or numbered
 /// above [`Rules::attempts_per_lift`], and athletes who are
-/// [out](crate::AthleteStatus::is_out).
+/// [out](crate::EntryStatus::is_out).
 #[must_use]
 pub fn lifting_order(
     entries: &[Entry],

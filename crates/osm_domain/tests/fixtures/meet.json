@@ -363,8 +363,8 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "athlete": {
-          "entry": 1,
+        "entry": {
+          "id": 1,
           "action": {
             "withdrawn": {
               "reason": "Shoulder injury"
@@ -380,8 +380,8 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "athlete": {
-          "entry": 1,
+        "entry": {
+          "id": 1,
           "action": "withdrawal_reversed"
         }
       }
@@ -393,8 +393,8 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "athlete": {
-          "entry": 1,
+        "entry": {
+          "id": 1,
           "action": {
             "disqualified": {
               "decision": {
@@ -413,8 +413,8 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "athlete": {
-          "entry": 1,
+        "entry": {
+          "id": 1,
           "action": {
             "disqualification_reversed": {
               "decision": {

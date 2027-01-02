@@ -6,7 +6,7 @@ use crate::{AttemptId, AttemptTable, Judgment, Mass, Rules};
 /// jump if that attempt was a good lift. Returns `None` if the attempt is
 /// already declared or skipped, is beyond [`Rules::attempts_per_lift`], or has no
 /// judged attempt to follow, or if the athlete is
-/// [out](crate::AthleteStatus::is_out).
+/// [out](crate::EntryStatus::is_out).
 #[must_use]
 pub fn proposed_load(attempts: &AttemptTable, rules: &Rules, attempt: AttemptId) -> Option<Mass> {
     if attempts.status(attempt.entry).is_out() {
