@@ -122,9 +122,9 @@ fn keeps_no_lift_reason() {
 /// Checks a dip declared after the given earlier dips.
 fn declare_dip(
     rules: &Rules,
-    earlier: &[(u8, i32)],
+    earlier: &[(u8, u32)],
     number: u8,
-    grams: i32,
+    grams: u32,
 ) -> Result<(), RuleViolation> {
     let events = log(earlier.iter().map(|&(number, grams)| {
         EventKind::Declared(Declaration {
@@ -254,7 +254,7 @@ fn rejects_declaration_when_attempt_is_judged() {
 }
 
 /// Declares a third squat after another athlete lifted 180 kg in that round.
-fn change_third_squat(rules: &Rules, other_flight: char, grams: i32) -> Result<(), RuleViolation> {
+fn change_third_squat(rules: &Rules, other_flight: char, grams: u32) -> Result<(), RuleViolation> {
     let entry = |id, letter| Entry {
         id: EntryId(id),
         name: format!("Athlete {id}"),
@@ -325,7 +325,7 @@ fn change_limited_squat(kinds: impl IntoIterator<Item = EventKind>) -> Result<()
     validate_declaration(&[], &attempts, &rules, third_squat(200_000))
 }
 
-const fn third_squat(grams: i32) -> Declaration {
+const fn third_squat(grams: u32) -> Declaration {
     Declaration {
         attempt: attempt(Lift::Squat, 3),
         load: Mass::from_grams(grams),
@@ -420,7 +420,7 @@ fn forbids_forcing_judged_or_extra_attempts() {
 }
 
 /// Returns the load suggested for a dip after the given dips.
-fn proposed_dip(earlier: &[(u8, i32, Option<Judgment>)], number: u8) -> Option<Mass> {
+fn proposed_dip(earlier: &[(u8, u32, Option<Judgment>)], number: u8) -> Option<Mass> {
     let kinds = earlier.iter().flat_map(|(number, grams, judgment)| {
         let attempt = attempt(Lift::Dip, *number);
         let declared = EventKind::Declared(Declaration {
@@ -536,7 +536,7 @@ const fn corrected_to_no_lift(id: u32) -> EventKind {
 }
 
 /// Returns the third pull of an athlete, in grams.
-fn pull_load(entries: &[Entry], kinds: impl IntoIterator<Item = EventKind>, id: u32) -> i32 {
+fn pull_load(entries: &[Entry], kinds: impl IntoIterator<Item = EventKind>, id: u32) -> u32 {
     let attempts = replay(entries, &rules([Lift::Pull]), &log(kinds));
     attempts.get(third_pull(id)).load.unwrap().grams()
 }
@@ -816,7 +816,7 @@ fn accepts_appeal_only_against_no_lift() {
     assert_eq!(appeal(3), Err(AppealError::NothingToAppeal));
 }
 
-const fn declared_dip(number: u8, grams: i32) -> EventKind {
+const fn declared_dip(number: u8, grams: u32) -> EventKind {
     EventKind::Declared(Declaration {
         attempt: attempt(Lift::Dip, number),
         load: Mass::from_grams(grams),
@@ -1004,7 +1004,7 @@ fn rejects_load_correction_when_attempt_is_skipped() {
     assert_eq!(correct(2), Err(LoadCorrectionError::Skipped));
 }
 
-fn minimum_pull_jump_changed(grams: i32) -> EventKind {
+fn minimum_pull_jump_changed(grams: u32) -> EventKind {
     let mut rules = rules([Lift::Pull]);
     rules.lifts.pull.minimum_jump = Mass::from_grams(grams);
     EventKind::RulesChanged {

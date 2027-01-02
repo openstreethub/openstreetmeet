@@ -391,7 +391,7 @@ impl Entry {
             .get(&self.sex)
             .and_then(|classes| classes.lower_limit(self.weight_class));
         match (lower_limit, rules.lower_tolerance) {
-            (Some(limit), Some(tolerance)) => bodyweight <= limit - tolerance,
+            (Some(limit), Some(tolerance)) => bodyweight + tolerance <= limit,
             _ => false,
         }
     }

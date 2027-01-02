@@ -1,5 +1,5 @@
 use std::iter::Sum;
-use std::ops::{Add, Sub};
+use std::ops::Add;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -19,7 +19,7 @@ const KG_PER_POUND: f64 = 0.453_592_37;
 /// # Ok::<(), osm_domain::MassError>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub struct Mass(i32);
+pub struct Mass(u32);
 
 /// An error returned when a value is not a valid [`Mass`].
 #[derive(Debug, Clone, Copy, PartialEq, Error)]
@@ -29,7 +29,7 @@ pub struct MassError(f64);
 impl Mass {
     /// Creates a mass from a number of grams.
     #[must_use]
-    pub const fn from_grams(grams: i32) -> Self {
+    pub const fn from_grams(grams: u32) -> Self {
         Self(grams)
     }
 
@@ -37,10 +37,11 @@ impl Mass {
     ///
     /// # Errors
     ///
-    /// Returns an error if `kg` is out of range or more precise than a gram.
+    /// Returns an error if `kg` is negative, too large or more precise than a
+    /// gram.
     pub fn from_kg(kg: f64) -> Result<Self, MassError> {
-        #[expect(clippy::cast_possible_truncation)]
-        let mass = Self((kg * GRAMS_PER_KG).round() as i32);
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let mass = Self((kg * GRAMS_PER_KG).round() as u32);
         #[expect(clippy::float_cmp)]
         if mass.kg() == kg {
             Ok(mass)
@@ -51,7 +52,7 @@ impl Mass {
 
     /// Returns the mass in grams.
     #[must_use]
-    pub const fn grams(self) -> i32 {
+    pub const fn grams(self) -> u32 {
         self.0
     }
 
@@ -59,6 +60,12 @@ impl Mass {
     #[must_use]
     pub fn kg(self) -> f64 {
         f64::from(self.0) / GRAMS_PER_KG
+    }
+
+    /// Subtracts a mass, or returns `None` if `other` is heavier.
+    #[must_use]
+    pub fn checked_sub(self, other: Self) -> Option<Self> {
+        self.0.checked_sub(other.0).map(Self)
     }
 
     /// Returns the mass in pounds.
@@ -75,14 +82,6 @@ impl Add for Mass {
 
     fn add(self, other: Self) -> Self {
         Self(self.0 + other.0)
-    }
-}
-
-impl Sub for Mass {
-    type Output = Self;
-
-    fn sub(self, other: Self) -> Self {
-        Self(self.0 - other.0)
     }
 }
 
@@ -115,9 +114,16 @@ mod tests {
 
     #[test]
     fn values_outside_the_range_are_refused() {
-        for kg in [3_000_000.0, f64::INFINITY, f64::NAN] {
+        for kg in [-1.0, 5_000_000.0, f64::INFINITY, f64::NAN] {
             assert!(Mass::from_kg(kg).is_err());
         }
+    }
+
+    #[test]
+    fn subtracting_a_heavier_mass_gives_none() {
+        let [light, heavy] = [20_000, 25_000].map(Mass::from_grams);
+        assert_eq!(heavy.checked_sub(light), Some(Mass::from_grams(5_000)));
+        assert_eq!(light.checked_sub(heavy), None);
     }
 
     #[test]

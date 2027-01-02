@@ -83,7 +83,7 @@ pub fn rules(lifts: impl IntoIterator<Item = Lift>) -> Rules {
     }
 }
 
-fn weight_classes(limits_kg: impl IntoIterator<Item = i32>) -> WeightClasses {
+fn weight_classes(limits_kg: impl IntoIterator<Item = u32>) -> WeightClasses {
     let limits = limits_kg.into_iter().map(|kg| Mass::from_grams(kg * 1_000));
     WeightClasses::new(limits)
 }
