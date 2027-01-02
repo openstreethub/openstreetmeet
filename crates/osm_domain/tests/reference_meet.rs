@@ -1,3 +1,8 @@
+//! A whole meet, checked against results computed by hand.
+//!
+//! If your change makes one of these results differ, it also changes the results
+//! of meets that people have already run. Treat it as a breaking change.
+
 mod common;
 mod fixtures;
 
