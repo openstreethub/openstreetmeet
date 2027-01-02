@@ -111,6 +111,8 @@ screen and an event to record the choice.
 **Entries that differ.** Bodyweight and flight are not in the log, so nothing says
 which value is newer. An athlete lifts on one platform, whose session is the one
 that needs the right data, so its version wins, after the user has seen the list.
+A bodyweight recorded in only one file is always kept, since the other file has no
+value to compare it with. To remove a bodyweight, remove it in both files.
 Alternative: record each change of an entry as an event; more exact, and the better
 choice if the list proves long in practice, but it adds an event for every field.
 

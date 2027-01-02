@@ -238,6 +238,13 @@ platform or when neither file comes from it.
   in platform 1's, and the user confirms the merge
 - **THEN** the merged file holds 72.4 kg
 
+#### Scenario: Bodyweight recorded in one file
+
+- **WHEN** only one of the two files holds a bodyweight for an athlete, whichever
+  platform they lift on
+- **THEN** the merged file holds this bodyweight, and the merge does not list it
+  as a difference
+
 #### Scenario: Name corrected in one file
 
 - **WHEN** the files hold the same date of birth but a different name for an

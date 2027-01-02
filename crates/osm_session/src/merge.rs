@@ -28,7 +28,8 @@ impl Merge {
 
 /// An entry that differs between two files.
 ///
-/// The merge keeps the version of the platform the athlete lifts on.
+/// The merge keeps the version of the platform the athlete lifts on. If only one
+/// file holds a bodyweight, both versions show it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Difference {
     pub kept: Entry,
@@ -117,33 +118,35 @@ fn merge_entries(
     let mut entries = ours.meet.entries.clone();
     let mut differences = Vec::new();
     let (mut moved, mut unknown) = (Vec::new(), Vec::new());
-    for their_entry in &theirs.meet.entries {
+    for mut their_entry in theirs.meet.entries.iter().cloned() {
         let Some(entry) = entries.iter_mut().find(|entry| entry.id == their_entry.id) else {
-            entries.push(their_entry.clone());
+            entries.push(their_entry);
             continue;
         };
-        if entry == their_entry {
+        entry.bodyweight = entry.bodyweight.or(their_entry.bodyweight);
+        their_entry.bodyweight = their_entry.bodyweight.or(entry.bodyweight);
+        if *entry == their_entry {
             continue;
         }
         if entry.name != their_entry.name && entry.date_of_birth != their_entry.date_of_birth {
             return Err(MergeError::DifferentAthletes {
                 ours: entry.name.clone(),
-                theirs: their_entry.name.clone(),
+                theirs: their_entry.name,
             });
         }
 
         let lifts_on = platform(entry);
-        if lifts_on != platform(their_entry) {
+        if lifts_on != platform(&their_entry) {
             moved.push(entry.name.clone());
         } else if lifts_on == Some(ours.platform) {
             differences.push(Difference {
                 kept: entry.clone(),
-                discarded: their_entry.clone(),
+                discarded: their_entry,
             });
         } else if lifts_on == Some(theirs.platform) {
             let discarded = mem::replace(entry, their_entry.clone());
             differences.push(Difference {
-                kept: their_entry.clone(),
+                kept: their_entry,
                 discarded,
             });
         } else {
