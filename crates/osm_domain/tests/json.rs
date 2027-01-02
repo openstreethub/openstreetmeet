@@ -1,0 +1,184 @@
+//! The JSON of a meet, as written to the competition file.
+//!
+//! `fixtures/meet.json` has one event of each kind. Add an event there when you
+//! add an [`EventKind`].
+
+use std::collections::HashMap;
+use std::num::NonZeroU8;
+
+use chrono::NaiveDate;
+use osm_domain::{
+    AgeRange, AttemptId, Color, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
+    Format, Judgment, Lift, Mass, Meet, OrderTieBreak, Override, Plate, PlateStock, RankTieBreak,
+    RankingFormula, RisEdition, Rules, Sex, WeightClass, WeightClasses,
+};
+use serde_json::{Value, json};
+
+#[expect(dead_code)]
+mod common;
+
+const FIXTURE: &str = include_str!("fixtures/meet.json");
+
+fn entry() -> Entry {
+    Entry {
+        id: EntryId(1),
+        name: "Camille Dupont".to_owned(),
+        sex: Sex::F,
+        date_of_birth: NaiveDate::from_ymd_opt(1998, 4, 23).unwrap(),
+        weight_class: WeightClass::UpTo(Mass::from_grams(63_000)),
+        division: "Open".to_owned(),
+        guest: false,
+        bodyweight: Some(Mass::from_grams(62_450)),
+        flight: Some(Flight {
+            day: NonZeroU8::MIN,
+            platform: 1,
+            letter: 'A',
+        }),
+    }
+}
+
+fn rules() -> Rules {
+    let mut rules = common::rules([Lift::MuscleUp, Lift::Squat]);
+    rules.lifts.squat.change_limits = HashMap::from([(NonZeroU8::new(3).unwrap(), 2)]);
+    rules.divisions[1].age = Some(AgeRange { min: 40, max: None });
+    rules.no_lift_reasons = HashMap::from([(Lift::Squat, vec!["Depth".to_owned()])]);
+    rules.lifting_order_tie_breaks = vec![OrderTieBreak::PreviousOrder, OrderTieBreak::Bodyweight];
+    rules.ranking_tie_breaks = vec![RankTieBreak::Bodyweight, RankTieBreak::FirstToReachTotal];
+    rules
+}
+
+fn every_kind_of_event() -> Vec<EventKind> {
+    let entry = EntryId(1);
+    let attempt = AttemptId {
+        entry,
+        lift: Lift::MuscleUp,
+        number: NonZeroU8::MIN,
+    };
+    let declaration = Declaration {
+        attempt,
+        load: Mass::from_grams(21_250),
+        targets_record: false,
+    };
+    let no_lift = Judgment::NoLift {
+        reason: Some("Elbows not locked".to_owned()),
+    };
+    let decision = Override::new("Martin", "Wrong load on the belt").unwrap();
+
+    vec![
+        EventKind::Declared(declaration),
+        EventKind::DeclarationForced {
+            declaration,
+            decision: decision.clone(),
+        },
+        EventKind::LoadCorrected {
+            attempt,
+            load: Mass::from_grams(22_500),
+        },
+        EventKind::AttemptSkipped { attempt },
+        EventKind::Judged {
+            attempt,
+            judgment: no_lift.clone(),
+        },
+        EventKind::JudgmentCorrected {
+            attempt,
+            judgment: Judgment::GoodLift,
+        },
+        EventKind::RetakeGranted {
+            attempt,
+            decision: decision.clone(),
+        },
+        EventKind::Appealed {
+            attempt,
+            granted: true,
+        },
+        EventKind::JudgmentOverridden {
+            attempt,
+            judgment: no_lift,
+            decision: decision.clone(),
+        },
+        EventKind::Withdrawn {
+            entry,
+            reason: Some("Shoulder injury".to_owned()),
+        },
+        EventKind::WithdrawalReversed { entry },
+        EventKind::Disqualified {
+            entry,
+            decision: decision.clone(),
+        },
+        EventKind::DisqualificationReversed {
+            entry,
+            decision: decision.clone(),
+        },
+        EventKind::RulesChanged {
+            rules: Box::new(Rules {
+                ranking_formula: RankingFormula::Ris(RisEdition::V2026),
+                ..rules()
+            }),
+            decision,
+        },
+    ]
+}
+
+fn meet() -> Meet {
+    let mut inventory = common::inventory();
+    inventory.plates.push(PlateStock {
+        plate: Plate {
+            weight: Mass::from_grams(20_000),
+            color: Color {
+                red: 0,
+                green: 90,
+                blue: 200,
+            },
+        },
+        count: 8,
+    });
+    let mut meet = Meet::new(rules(), vec![entry()], inventory);
+    for (seq, kind) in (1..).zip(every_kind_of_event()) {
+        meet.record(Event {
+            id: EventId { seq, platform: 1 },
+            timestamp_ms: 1_809_160_200_000,
+            kind,
+        });
+    }
+    meet
+}
+
+#[test]
+fn writes_a_meet_as_in_the_example_file() {
+    let expected: Value = serde_json::from_str(FIXTURE).unwrap();
+    assert_eq!(serde_json::to_value(meet()).unwrap(), expected);
+}
+
+#[test]
+fn reads_the_example_file() {
+    assert_eq!(serde_json::from_str::<Meet>(FIXTURE).unwrap(), meet());
+}
+
+#[test]
+fn refuses_a_decision_without_a_reason() {
+    let error = serde_json::from_value::<Override>(json!({ "official": "Martin", "reason": " " }));
+    assert!(error.is_err());
+}
+
+#[test]
+fn refuses_a_format_without_lifts() {
+    assert!(serde_json::from_value::<Format>(json!([])).is_err());
+}
+
+#[test]
+fn refuses_an_attempt_number_of_zero() {
+    let attempt = json!({ "entry": 1, "lift": "squat", "number": 0 });
+    assert!(serde_json::from_value::<AttemptId>(attempt).is_err());
+}
+
+#[test]
+fn sorts_lifts_and_weight_classes_edited_by_hand() {
+    let format: Format = serde_json::from_value(json!(["squat", "pull", "squat"])).unwrap();
+    assert_eq!(format.lifts(), [Lift::Pull, Lift::Squat]);
+
+    let classes: WeightClasses = serde_json::from_value(json!([73_000, 66_000])).unwrap();
+    assert_eq!(
+        classes,
+        WeightClasses::new([66_000, 73_000].map(Mass::from_grams))
+    );
+}

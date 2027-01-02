@@ -1,13 +1,14 @@
 use std::collections::HashMap;
 use std::num::NonZeroU8;
 
+use serde::{Deserialize, Deserializer, Serialize, de};
 use thiserror::Error;
 
 use crate::record::raised_load;
 use crate::{Entry, EntryId, Format, Lift, Mass, Rules};
 
 /// Identifies one attempt of an athlete.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct AttemptId {
     pub entry: EntryId,
     pub lift: Lift,
@@ -19,7 +20,7 @@ pub struct AttemptId {
 ///
 /// Events replay in id order: by sequence number, then platform. Call
 /// [`Meet::next_event_id`](crate::Meet::next_event_id) to create one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct EventId {
     /// A number greater than that of every event in the log when this one was
     /// recorded.
@@ -28,7 +29,8 @@ pub struct EventId {
 }
 
 /// The result of a judged attempt.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Judgment {
     GoodLift,
     NoLift {
@@ -38,7 +40,7 @@ pub enum Judgment {
 }
 
 /// An entry in the log of a meet.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Event {
     pub id: EventId,
     /// Milliseconds since the Unix epoch.
@@ -47,7 +49,7 @@ pub struct Event {
 }
 
 /// A load an athlete asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Declaration {
     pub attempt: AttemptId,
     pub load: Mass,
@@ -68,7 +70,7 @@ pub struct Declaration {
 /// assert_eq!(Override::new("Dupont", ""), Err(OverrideError::MissingReason));
 /// # Ok::<(), OverrideError>(())
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Override {
     official: String,
     reason: String,
@@ -118,8 +120,22 @@ impl Override {
     }
 }
 
+impl<'de> Deserialize<'de> for Override {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Fields {
+            official: String,
+            reason: String,
+        }
+
+        let Fields { official, reason } = Fields::deserialize(deserializer)?;
+        Self::new(official, reason).map_err(de::Error::custom)
+    }
+}
+
 /// What happened in an [`Event`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum EventKind {
     /// The athlete declared or changed a load.
     Declared(Declaration),

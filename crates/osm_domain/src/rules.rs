@@ -2,10 +2,14 @@ use std::collections::HashMap;
 use std::num::NonZeroU8;
 use std::ops::Index;
 
+use serde::de::Error;
+use serde::{Deserialize, Deserializer, Serialize};
+
 use crate::{Division, Mass, RisEdition, Sex, WeightClasses};
 
 /// A competition lift.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Lift {
     MuscleUp,
     Pull,
@@ -14,7 +18,7 @@ pub enum Lift {
 }
 
 /// The lifts contested at a meet.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Format(Vec<Lift>);
 
 impl Format {
@@ -46,8 +50,16 @@ impl Format {
     }
 }
 
+impl<'de> Deserialize<'de> for Format {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let lifts = Vec::deserialize(deserializer)?;
+        Self::new(lifts).ok_or_else(|| D::Error::custom("a format needs at least one lift"))
+    }
+}
+
 /// A criterion that separates athletes who declared the same load.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum OrderTieBreak {
     /// The lighter athlete lifts first.
     Bodyweight,
@@ -56,19 +68,33 @@ pub enum OrderTieBreak {
 }
 
 /// How to compare athletes of different weight classes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum RankingFormula {
     /// The heaviest total places first.
     RawTotal,
     /// The highest [RIS score](crate::ris_score) places first.
     ///
     /// Use it only for a format with all four lifts.
-    Ris(RisEdition),
+    Ris(#[serde(with = "RisEditionDef")] RisEdition),
+}
+
+// `osl_domain` does not implement serde for its `Edition`.
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "RisEdition")]
+enum RisEditionDef {
+    #[serde(rename = "2024")]
+    V2024,
+    #[serde(rename = "2025")]
+    V2025,
+    #[serde(rename = "2026")]
+    V2026,
 }
 
 /// A criterion that separates athletes with equal totals or scores in the
 /// ranking.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum RankTieBreak {
     /// The lighter athlete places first.
     Bodyweight,
@@ -78,7 +104,7 @@ pub enum RankTieBreak {
 }
 
 /// A value for each competition lift, indexed by [`Lift`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PerLift<T> {
     pub muscle_up: T,
     pub pull: T,
@@ -100,7 +126,7 @@ impl<T> Index<Lift> for PerLift<T> {
 }
 
 /// The loads allowed in a lift.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LiftRules {
     /// The lightest load an athlete may declare.
     pub minimum_opener: Mass,
@@ -115,7 +141,7 @@ pub struct LiftRules {
 }
 
 /// The rules of a meet.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rules {
     /// The lifts contested at the meet.
     pub format: Format,

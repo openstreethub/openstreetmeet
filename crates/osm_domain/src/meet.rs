@@ -1,6 +1,7 @@
 use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
+use serde::{Deserialize, Deserializer, Serialize};
 use thiserror::Error;
 
 use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules};
@@ -31,12 +32,13 @@ use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules};
 /// assert_eq!(meet.rules().appeals_per_athlete, 2);
 /// # Ok::<(), MeetStarted>(())
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Meet {
     /// The athletes entered in the meet.
     pub entries: Vec<Entry>,
     /// The bar and plates used to load the lifts.
     pub inventory: Inventory,
+    #[serde(rename = "rules")]
     initial_rules: Rules,
     events: Vec<Event>,
 }
@@ -139,11 +141,11 @@ impl Meet {
 pub struct MeetStarted;
 
 /// Identifies an athlete's entry in a meet.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct EntryId(pub u32);
 
 /// The sex category an athlete competes in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Sex {
     M,
     F,
@@ -151,7 +153,8 @@ pub enum Sex {
 }
 
 /// A bodyweight category.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum WeightClass {
     /// Up to and including a bodyweight, such as -73 kg.
     UpTo(Mass),
@@ -160,7 +163,7 @@ pub enum WeightClass {
 }
 
 /// The weight classes of a sex.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct WeightClasses(Vec<Mass>);
 
 impl WeightClasses {
@@ -205,8 +208,14 @@ impl WeightClasses {
     }
 }
 
+impl<'de> Deserialize<'de> for WeightClasses {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Vec::<Mass>::deserialize(deserializer).map(Self::new)
+    }
+}
+
 /// A group of athletes ranked together, such as Open or Master.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Division {
     pub name: String,
     /// The ages allowed in the division, or `None` if it has no age restriction.
@@ -214,7 +223,7 @@ pub struct Division {
 }
 
 /// A range of ages, in years.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AgeRange {
     /// The minimum age, inclusive.
     pub min: u8,
@@ -232,7 +241,7 @@ impl AgeRange {
 }
 
 /// A group of athletes who lift together.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Flight {
     /// The day of the meet, starting at 1.
     pub day: NonZeroU8,
@@ -241,7 +250,7 @@ pub struct Flight {
 }
 
 /// An athlete's entry in a meet.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
     pub id: EntryId,
     pub name: String,

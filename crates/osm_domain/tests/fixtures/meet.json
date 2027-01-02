@@ -1,0 +1,497 @@
+{
+  "entries": [
+    {
+      "id": 1,
+      "name": "Camille Dupont",
+      "sex": "F",
+      "date_of_birth": "1998-04-23",
+      "weight_class": {
+        "up_to": 63000
+      },
+      "division": "Open",
+      "guest": false,
+      "bodyweight": 62450,
+      "flight": {
+        "day": 1,
+        "platform": 1,
+        "letter": "A"
+      }
+    }
+  ],
+  "inventory": {
+    "bar": {
+      "weight": 20000,
+      "collars": 5000
+    },
+    "plates": [
+      {
+        "plate": {
+          "weight": 20000,
+          "color": {
+            "red": 0,
+            "green": 90,
+            "blue": 200
+          }
+        },
+        "count": 8
+      }
+    ]
+  },
+  "rules": {
+    "format": [
+      "muscle_up",
+      "squat"
+    ],
+    "attempts_per_lift": 3,
+    "lifts": {
+      "muscle_up": {
+        "minimum_opener": 0,
+        "minimum_jump": 1250,
+        "record_micro_jumps": [
+          250,
+          500,
+          750,
+          1000
+        ],
+        "change_limits": {}
+      },
+      "pull": {
+        "minimum_opener": 0,
+        "minimum_jump": 1250,
+        "record_micro_jumps": [
+          250,
+          500,
+          750,
+          1000
+        ],
+        "change_limits": {}
+      },
+      "dip": {
+        "minimum_opener": 0,
+        "minimum_jump": 1250,
+        "record_micro_jumps": [
+          250,
+          500,
+          750,
+          1000
+        ],
+        "change_limits": {}
+      },
+      "squat": {
+        "minimum_opener": 25000,
+        "minimum_jump": 2500,
+        "record_micro_jumps": [
+          500,
+          1000,
+          1500,
+          2000
+        ],
+        "change_limits": {
+          "3": 2
+        }
+      }
+    },
+    "decrease_allowed": false,
+    "round_decrease_allowed": false,
+    "weight_classes": {
+      "F": [
+        52000,
+        57000,
+        63000,
+        70000
+      ],
+      "M": [
+        66000,
+        73000,
+        80000,
+        87000,
+        94000,
+        101000
+      ]
+    },
+    "divisions": [
+      {
+        "name": "Open",
+        "age": null
+      },
+      {
+        "name": "Master",
+        "age": {
+          "min": 40,
+          "max": null
+        }
+      }
+    ],
+    "upper_tolerance": 100,
+    "lower_tolerance": null,
+    "appeals_per_athlete": 1,
+    "no_lift_reasons": {
+      "squat": [
+        "Depth"
+      ]
+    },
+    "lifting_order_tie_breaks": [
+      "previous_order",
+      "bodyweight"
+    ],
+    "ranking_formula": "raw_total",
+    "ranking_tie_breaks": [
+      "bodyweight",
+      "first_to_reach_total"
+    ]
+  },
+  "events": [
+    {
+      "id": {
+        "seq": 1,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "declared": {
+          "attempt": {
+            "entry": 1,
+            "lift": "muscle_up",
+            "number": 1
+          },
+          "load": 21250,
+          "targets_record": false
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 2,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "declaration_forced": {
+          "declaration": {
+            "attempt": {
+              "entry": 1,
+              "lift": "muscle_up",
+              "number": 1
+            },
+            "load": 21250,
+            "targets_record": false
+          },
+          "decision": {
+            "official": "Martin",
+            "reason": "Wrong load on the belt"
+          }
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 3,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "load_corrected": {
+          "attempt": {
+            "entry": 1,
+            "lift": "muscle_up",
+            "number": 1
+          },
+          "load": 22500
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 4,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "attempt_skipped": {
+          "attempt": {
+            "entry": 1,
+            "lift": "muscle_up",
+            "number": 1
+          }
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 5,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "judged": {
+          "attempt": {
+            "entry": 1,
+            "lift": "muscle_up",
+            "number": 1
+          },
+          "judgment": {
+            "no_lift": {
+              "reason": "Elbows not locked"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 6,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "judgment_corrected": {
+          "attempt": {
+            "entry": 1,
+            "lift": "muscle_up",
+            "number": 1
+          },
+          "judgment": "good_lift"
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 7,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "retake_granted": {
+          "attempt": {
+            "entry": 1,
+            "lift": "muscle_up",
+            "number": 1
+          },
+          "decision": {
+            "official": "Martin",
+            "reason": "Wrong load on the belt"
+          }
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 8,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "appealed": {
+          "attempt": {
+            "entry": 1,
+            "lift": "muscle_up",
+            "number": 1
+          },
+          "granted": true
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 9,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "judgment_overridden": {
+          "attempt": {
+            "entry": 1,
+            "lift": "muscle_up",
+            "number": 1
+          },
+          "judgment": {
+            "no_lift": {
+              "reason": "Elbows not locked"
+            }
+          },
+          "decision": {
+            "official": "Martin",
+            "reason": "Wrong load on the belt"
+          }
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 10,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "withdrawn": {
+          "entry": 1,
+          "reason": "Shoulder injury"
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 11,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "withdrawal_reversed": {
+          "entry": 1
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 12,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "disqualified": {
+          "entry": 1,
+          "decision": {
+            "official": "Martin",
+            "reason": "Wrong load on the belt"
+          }
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 13,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "disqualification_reversed": {
+          "entry": 1,
+          "decision": {
+            "official": "Martin",
+            "reason": "Wrong load on the belt"
+          }
+        }
+      }
+    },
+    {
+      "id": {
+        "seq": 14,
+        "platform": 1
+      },
+      "timestamp_ms": 1809160200000,
+      "kind": {
+        "rules_changed": {
+          "rules": {
+            "format": [
+              "muscle_up",
+              "squat"
+            ],
+            "attempts_per_lift": 3,
+            "lifts": {
+              "muscle_up": {
+                "minimum_opener": 0,
+                "minimum_jump": 1250,
+                "record_micro_jumps": [
+                  250,
+                  500,
+                  750,
+                  1000
+                ],
+                "change_limits": {}
+              },
+              "pull": {
+                "minimum_opener": 0,
+                "minimum_jump": 1250,
+                "record_micro_jumps": [
+                  250,
+                  500,
+                  750,
+                  1000
+                ],
+                "change_limits": {}
+              },
+              "dip": {
+                "minimum_opener": 0,
+                "minimum_jump": 1250,
+                "record_micro_jumps": [
+                  250,
+                  500,
+                  750,
+                  1000
+                ],
+                "change_limits": {}
+              },
+              "squat": {
+                "minimum_opener": 25000,
+                "minimum_jump": 2500,
+                "record_micro_jumps": [
+                  500,
+                  1000,
+                  1500,
+                  2000
+                ],
+                "change_limits": {
+                  "3": 2
+                }
+              }
+            },
+            "decrease_allowed": false,
+            "round_decrease_allowed": false,
+            "weight_classes": {
+              "F": [
+                52000,
+                57000,
+                63000,
+                70000
+              ],
+              "M": [
+                66000,
+                73000,
+                80000,
+                87000,
+                94000,
+                101000
+              ]
+            },
+            "divisions": [
+              {
+                "name": "Open",
+                "age": null
+              },
+              {
+                "name": "Master",
+                "age": {
+                  "min": 40,
+                  "max": null
+                }
+              }
+            ],
+            "upper_tolerance": 100,
+            "lower_tolerance": null,
+            "appeals_per_athlete": 1,
+            "no_lift_reasons": {
+              "squat": [
+                "Depth"
+              ]
+            },
+            "lifting_order_tie_breaks": [
+              "previous_order",
+              "bodyweight"
+            ],
+            "ranking_formula": {
+              "ris": "2026"
+            },
+            "ranking_tie_breaks": [
+              "bodyweight",
+              "first_to_reach_total"
+            ]
+          },
+          "decision": {
+            "official": "Martin",
+            "reason": "Wrong load on the belt"
+          }
+        }
+      }
+    }
+  ]
+}

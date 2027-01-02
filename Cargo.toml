@@ -17,9 +17,11 @@ missing_errors_doc = "allow"
 multiple_crate_versions = "allow"
 
 [workspace.dependencies]
-chrono = { version = "0.4.45", default-features = false }
+chrono = { version = "0.4.45", default-features = false, features = ["serde"] }
 osl_domain = { git = "https://github.com/openstreetlifting/openstreetlifting", rev = "1ad085d746d1fa4fa39fbcb20850e112ceea515a" }
 rust_decimal = { version = "1.39", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 tauri = "2.13.1"
 tauri-build = "2.8.1"
 thiserror = "2.0.17"

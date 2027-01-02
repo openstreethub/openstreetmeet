@@ -1,26 +1,27 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::{Lift, Mass};
 
 /// A weight plate.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Plate {
     pub weight: Mass,
     pub color: Color,
 }
 
 /// How many of a plate the meet has.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlateStock {
     pub plate: Plate,
     pub count: usize,
 }
 
 /// The squat bar.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Bar {
     /// The weight of the bar without collars.
     pub weight: Mass,
@@ -29,14 +30,14 @@ pub struct Bar {
 }
 
 /// The bar and plates available at the meet.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Inventory {
     pub bar: Bar,
     pub plates: Vec<PlateStock>,
 }
 
 /// An RGB color.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Color {
     pub red: u8,
     pub green: u8,

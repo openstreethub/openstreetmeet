@@ -1,4 +1,8 @@
 //! Domain types and rules for running a streetlifting competition.
+//!
+//! A [`Meet`] and everything in it implement serde's `Serialize` and
+//! `Deserialize`. Their JSON goes into the competition file, so renaming a field
+//! or a variant breaks the files people already have.
 
 mod event;
 mod loading;

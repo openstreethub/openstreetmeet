@@ -1,6 +1,7 @@
 use std::iter::Sum;
 use std::ops::{Add, Sub};
 
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 const GRAMS_PER_KG: f64 = 1000.0;
@@ -17,7 +18,7 @@ const KG_PER_POUND: f64 = 0.453_592_37;
 /// assert_eq!(bodyweight.grams(), 72_950);
 /// # Ok::<(), osm_domain::MassError>(())
 /// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Mass(i32);
 
 /// An error returned when a value is not a valid [`Mass`].
