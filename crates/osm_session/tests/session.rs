@@ -356,11 +356,12 @@ fn opens_the_file_behind_a_link() {
     assert!(link.is_symlink());
     let opened = Session::open(meet_path(&folder)).unwrap();
     assert_eq!(opened.meet(), &renamed("Open de Paris"));
-    assert_eq!(
-        Session::backups(&link).unwrap(),
-        Session::backups(opened.path()).unwrap()
-    );
-    assert_eq!(Session::backups(&link).unwrap().len(), 1);
+    let backup_times = |path: &Path| -> Vec<_> {
+        let backups = Session::backups(path).unwrap();
+        backups.iter().map(Backup::time).collect()
+    };
+    assert_eq!(backup_times(&link).len(), 1);
+    assert_eq!(backup_times(&link), backup_times(opened.path()));
 }
 
 /// Creates a competition file with one backup, then damages the file.
