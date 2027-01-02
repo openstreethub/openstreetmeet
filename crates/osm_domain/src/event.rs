@@ -55,7 +55,6 @@ pub struct Event {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Declaration {
-    pub attempt: AttemptId,
     pub load: Mass,
     /// Whether the athlete goes for a record.
     pub targets_record: bool,
@@ -138,10 +137,32 @@ impl<'de> Deserialize<'de> for Override {
     }
 }
 
-/// What happened in an [`Event`].
+/// What happened in an [`Event`], and to what.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum EventKind {
+    /// Something happened to an attempt.
+    Attempt {
+        id: AttemptId,
+        action: AttemptAction,
+    },
+    /// Something happened to an athlete.
+    Athlete {
+        entry: EntryId,
+        action: AthleteAction,
+    },
+    /// The organizer changed the rules during the meet.
+    RulesChanged {
+        /// The complete rules from now on.
+        rules: Box<Rules>,
+        decision: Override,
+    },
+}
+
+/// What happened to an attempt.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum AttemptAction {
     /// The athlete declared or changed a load.
     Declared(Declaration),
     /// The head judge accepted a declaration that breaks the rules.
@@ -150,60 +171,46 @@ pub enum EventKind {
         decision: Override,
     },
     /// The table fixed a mistyped load.
-    LoadCorrected { attempt: AttemptId, load: Mass },
+    LoadCorrected { load: Mass },
     /// The athlete skipped the attempt.
     ///
-    /// To undo it, record an [`EventKind::Declared`] for the same attempt.
-    AttemptSkipped { attempt: AttemptId },
+    /// To undo it, record an [`AttemptAction::Declared`] for the same attempt.
+    Skipped,
     /// The referees judged the attempt.
-    Judged {
-        attempt: AttemptId,
-        judgment: Judgment,
-    },
+    Judged { judgment: Judgment },
     /// The table fixed a mistyped judgment.
-    JudgmentCorrected {
-        attempt: AttemptId,
-        judgment: Judgment,
-    },
+    JudgmentCorrected { judgment: Judgment },
     /// The officials let the athlete take the attempt again, for example after
     /// a loading error. The attempt keeps its load and waits for a new judgment.
-    RetakeGranted {
-        attempt: AttemptId,
-        decision: Override,
-    },
+    RetakeGranted { decision: Override },
     /// The jury ruled on an athlete's appeal against a no lift.
     Appealed {
-        attempt: AttemptId,
         /// Whether the attempt becomes a good lift.
         granted: bool,
     },
     /// The jury changed a judgment without an appeal.
     JudgmentOverridden {
-        attempt: AttemptId,
         judgment: Judgment,
         decision: Override,
     },
+}
+
+/// What happened to an athlete.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum AthleteAction {
     /// The athlete stopped competing, for example because of an injury.
     ///
-    /// To reverse it, record an [`EventKind::WithdrawalReversed`].
-    Withdrawn {
-        entry: EntryId,
-        reason: Option<String>,
-    },
+    /// To reverse it, record an [`AthleteAction::WithdrawalReversed`].
+    Withdrawn { reason: Option<String> },
     /// The table reversed a withdrawal. The athlete keeps the loads they declared.
-    WithdrawalReversed { entry: EntryId },
+    WithdrawalReversed,
     /// The officials disqualified the athlete.
     ///
-    /// To reverse it, record an [`EventKind::DisqualificationReversed`].
-    Disqualified { entry: EntryId, decision: Override },
+    /// To reverse it, record an [`AthleteAction::DisqualificationReversed`].
+    Disqualified { decision: Override },
     /// The officials reversed a disqualification.
-    DisqualificationReversed { entry: EntryId, decision: Override },
-    /// The organizer changed the rules during the meet.
-    RulesChanged {
-        /// The complete rules from now on.
-        rules: Box<Rules>,
-        decision: Override,
-    },
+    DisqualificationReversed { decision: Override },
 }
 
 impl EventKind {
@@ -289,76 +296,77 @@ impl AttemptTable {
         let mut table = Self::default();
         let mut current_rules = initial_rules;
         for event in events {
-            if let EventKind::RulesChanged { rules, .. } = &event.kind {
-                current_rules = rules;
+            match &event.kind {
+                EventKind::Attempt { id, action } => {
+                    table.apply_to_attempt(entries, current_rules, event.id, *id, action);
+                }
+                EventKind::Athlete { entry, action } => table.apply_to_athlete(*entry, action),
+                EventKind::RulesChanged { rules, .. } => current_rules = rules,
             }
-            table.apply(entries, current_rules, event);
         }
         table.raise_pending_records(entries, current_rules);
         table
     }
 
-    fn apply(&mut self, entries: &[Entry], rules: &Rules, event: &Event) {
-        match &event.kind {
-            EventKind::Declared(declaration) | EventKind::DeclarationForced { declaration, .. } => {
-                let attempt = self.attempts.entry(declaration.attempt).or_default();
+    fn apply_to_attempt(
+        &mut self,
+        entries: &[Entry],
+        rules: &Rules,
+        event: EventId,
+        id: AttemptId,
+        action: &AttemptAction,
+    ) {
+        let attempt = self.attempts.entry(id).or_default();
+        match action {
+            AttemptAction::Declared(declaration)
+            | AttemptAction::DeclarationForced { declaration, .. } => {
                 attempt.load = Some(declaration.load);
                 attempt.targets_record = declaration.targets_record;
                 attempt.skipped = false;
                 attempt.declarations += 1;
                 attempt.needs_review = false;
             }
-            EventKind::LoadCorrected { attempt, load } => {
-                self.attempts.entry(*attempt).or_default().load = Some(*load);
-            }
-            EventKind::AttemptSkipped { attempt } => {
-                let attempt = self.attempts.entry(*attempt).or_default();
+            AttemptAction::LoadCorrected { load } => attempt.load = Some(*load),
+            AttemptAction::Skipped => {
                 attempt.load = None;
                 attempt.targets_record = false;
                 attempt.skipped = true;
                 attempt.needs_review = false;
             }
-            EventKind::Judged { attempt, judgment } => {
-                let load = raised_load(entries, rules, self, *attempt);
-                let attempt = self.attempts.entry(*attempt).or_default();
+            AttemptAction::Judged { judgment } => {
+                let load = raised_load(entries, rules, self, id);
+                let attempt = self.attempts.entry(id).or_default();
                 if attempt.judgment.is_none() {
                     attempt.load = load;
                 }
                 attempt.judgment = Some(judgment.clone());
-                attempt.judged_at.get_or_insert(event.id);
+                attempt.judged_at.get_or_insert(event);
                 attempt.needs_review = false;
             }
-            EventKind::JudgmentCorrected { attempt, judgment } => {
-                self.attempts.entry(*attempt).or_default().judgment = Some(judgment.clone());
+            AttemptAction::JudgmentCorrected { judgment } => {
+                attempt.judgment = Some(judgment.clone());
             }
-            EventKind::RetakeGranted { attempt, .. } => {
-                let attempt = self.attempts.entry(*attempt).or_default();
+            AttemptAction::RetakeGranted { .. } => {
                 attempt.judgment = None;
                 attempt.judged_at = None;
             }
-            EventKind::Appealed { attempt, granted } => {
-                if *granted {
-                    self.apply_ruling(*attempt, Judgment::GoodLift);
-                } else {
-                    self.attempts.entry(*attempt).or_default().rejected_appeals += 1;
-                }
+            AttemptAction::Appealed { granted: true } => {
+                self.apply_ruling(id, Judgment::GoodLift);
             }
-            EventKind::JudgmentOverridden {
-                attempt, judgment, ..
-            } => self.apply_ruling(*attempt, judgment.clone()),
-            EventKind::Withdrawn { entry, .. } => {
-                self.athletes.entry(*entry).or_default().withdrawn = true;
+            AttemptAction::Appealed { granted: false } => attempt.rejected_appeals += 1,
+            AttemptAction::JudgmentOverridden { judgment, .. } => {
+                self.apply_ruling(id, judgment.clone());
             }
-            EventKind::WithdrawalReversed { entry } => {
-                self.athletes.entry(*entry).or_default().withdrawn = false;
-            }
-            EventKind::Disqualified { entry, .. } => {
-                self.athletes.entry(*entry).or_default().disqualified = true;
-            }
-            EventKind::DisqualificationReversed { entry, .. } => {
-                self.athletes.entry(*entry).or_default().disqualified = false;
-            }
-            EventKind::RulesChanged { .. } => {}
+        }
+    }
+
+    fn apply_to_athlete(&mut self, entry: EntryId, action: &AthleteAction) {
+        let status = self.athletes.entry(entry).or_default();
+        match action {
+            AthleteAction::Withdrawn { .. } => status.withdrawn = true,
+            AthleteAction::WithdrawalReversed => status.withdrawn = false,
+            AthleteAction::Disqualified { .. } => status.disqualified = true,
+            AthleteAction::DisqualificationReversed { .. } => status.disqualified = false,
         }
     }
 

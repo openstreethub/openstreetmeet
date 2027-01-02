@@ -6,14 +6,14 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 use thiserror::Error;
 
 use crate::{
-    AttemptTable, Bodyweight, Event, EventId, EventKind, Inventory, Mass, NonZeroMass, Rules,
-    ShortText,
+    AttemptAction, AttemptTable, Bodyweight, Event, EventId, EventKind, Inventory, Mass,
+    NonZeroMass, Rules, ShortText,
 };
 
 /// A Streetlifting meet.
 ///
 /// The log of events is append-only. To fix a mistake, record an
-/// [`EventKind::LoadCorrected`] or [`EventKind::JudgmentCorrected`].
+/// [`AttemptAction::LoadCorrected`] or [`AttemptAction::JudgmentCorrected`].
 ///
 /// # Examples
 ///
@@ -122,7 +122,10 @@ impl Meet {
         self.events.iter().any(|event| {
             matches!(
                 event.kind,
-                EventKind::Judged { .. } | EventKind::RulesChanged { .. }
+                EventKind::Attempt {
+                    action: AttemptAction::Judged { .. },
+                    ..
+                } | EventKind::RulesChanged { .. }
             )
         })
     }

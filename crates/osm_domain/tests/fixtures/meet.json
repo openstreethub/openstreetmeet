@@ -155,14 +155,18 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "declared": {
-          "attempt": {
+        "attempt": {
+          "id": {
             "entry": 1,
             "lift": "muscle_up",
             "number": 1
           },
-          "load": 21250,
-          "targets_record": false
+          "action": {
+            "declared": {
+              "load": 21250,
+              "targets_record": false
+            }
+          }
         }
       }
     },
@@ -173,19 +177,23 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "declaration_forced": {
-          "declaration": {
-            "attempt": {
-              "entry": 1,
-              "lift": "muscle_up",
-              "number": 1
-            },
-            "load": 21250,
-            "targets_record": false
+        "attempt": {
+          "id": {
+            "entry": 1,
+            "lift": "muscle_up",
+            "number": 1
           },
-          "decision": {
-            "official": "Martin",
-            "reason": "Wrong load on the belt"
+          "action": {
+            "declaration_forced": {
+              "declaration": {
+                "load": 21250,
+                "targets_record": false
+              },
+              "decision": {
+                "official": "Martin",
+                "reason": "Wrong load on the belt"
+              }
+            }
           }
         }
       }
@@ -197,13 +205,17 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "load_corrected": {
-          "attempt": {
+        "attempt": {
+          "id": {
             "entry": 1,
             "lift": "muscle_up",
             "number": 1
           },
-          "load": 22500
+          "action": {
+            "load_corrected": {
+              "load": 22500
+            }
+          }
         }
       }
     },
@@ -214,12 +226,13 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "attempt_skipped": {
-          "attempt": {
+        "attempt": {
+          "id": {
             "entry": 1,
             "lift": "muscle_up",
             "number": 1
-          }
+          },
+          "action": "skipped"
         }
       }
     },
@@ -230,15 +243,19 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "judged": {
-          "attempt": {
+        "attempt": {
+          "id": {
             "entry": 1,
             "lift": "muscle_up",
             "number": 1
           },
-          "judgment": {
-            "no_lift": {
-              "reason": "Elbows not locked"
+          "action": {
+            "judged": {
+              "judgment": {
+                "no_lift": {
+                  "reason": "Elbows not locked"
+                }
+              }
             }
           }
         }
@@ -251,13 +268,17 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "judgment_corrected": {
-          "attempt": {
+        "attempt": {
+          "id": {
             "entry": 1,
             "lift": "muscle_up",
             "number": 1
           },
-          "judgment": "good_lift"
+          "action": {
+            "judgment_corrected": {
+              "judgment": "good_lift"
+            }
+          }
         }
       }
     },
@@ -268,15 +289,19 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "retake_granted": {
-          "attempt": {
+        "attempt": {
+          "id": {
             "entry": 1,
             "lift": "muscle_up",
             "number": 1
           },
-          "decision": {
-            "official": "Martin",
-            "reason": "Wrong load on the belt"
+          "action": {
+            "retake_granted": {
+              "decision": {
+                "official": "Martin",
+                "reason": "Wrong load on the belt"
+              }
+            }
           }
         }
       }
@@ -288,13 +313,17 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "appealed": {
-          "attempt": {
+        "attempt": {
+          "id": {
             "entry": 1,
             "lift": "muscle_up",
             "number": 1
           },
-          "granted": true
+          "action": {
+            "appealed": {
+              "granted": true
+            }
+          }
         }
       }
     },
@@ -305,20 +334,24 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "judgment_overridden": {
-          "attempt": {
+        "attempt": {
+          "id": {
             "entry": 1,
             "lift": "muscle_up",
             "number": 1
           },
-          "judgment": {
-            "no_lift": {
-              "reason": "Elbows not locked"
+          "action": {
+            "judgment_overridden": {
+              "judgment": {
+                "no_lift": {
+                  "reason": "Elbows not locked"
+                }
+              },
+              "decision": {
+                "official": "Martin",
+                "reason": "Wrong load on the belt"
+              }
             }
-          },
-          "decision": {
-            "official": "Martin",
-            "reason": "Wrong load on the belt"
           }
         }
       }
@@ -330,9 +363,13 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "withdrawn": {
+        "athlete": {
           "entry": 1,
-          "reason": "Shoulder injury"
+          "action": {
+            "withdrawn": {
+              "reason": "Shoulder injury"
+            }
+          }
         }
       }
     },
@@ -343,8 +380,9 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "withdrawal_reversed": {
-          "entry": 1
+        "athlete": {
+          "entry": 1,
+          "action": "withdrawal_reversed"
         }
       }
     },
@@ -355,11 +393,15 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "disqualified": {
+        "athlete": {
           "entry": 1,
-          "decision": {
-            "official": "Martin",
-            "reason": "Wrong load on the belt"
+          "action": {
+            "disqualified": {
+              "decision": {
+                "official": "Martin",
+                "reason": "Wrong load on the belt"
+              }
+            }
           }
         }
       }
@@ -371,11 +413,15 @@
       },
       "timestamp_ms": 1809160200000,
       "kind": {
-        "disqualification_reversed": {
+        "athlete": {
           "entry": 1,
-          "decision": {
-            "official": "Martin",
-            "reason": "Wrong load on the belt"
+          "action": {
+            "disqualification_reversed": {
+              "decision": {
+                "official": "Martin",
+                "reason": "Wrong load on the belt"
+              }
+            }
           }
         }
       }

@@ -2,9 +2,9 @@ use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use osm_domain::{
-    AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
-    Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, PlatformNumber, RankTieBreak,
-    Rules, Sex, ShortText, WeightClass,
+    AttemptAction, AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind,
+    Flight, Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, PlatformNumber,
+    RankTieBreak, Rules, Sex, ShortText, WeightClass,
 };
 
 use crate::common::rules;
@@ -160,35 +160,46 @@ pub fn kg(value: f64) -> Mass {
 }
 
 fn attempt_events(attempt: AttemptId, load: Mass, judgment: Judgment) -> Vec<EventKind> {
-    let declared = |load, targets_record| {
-        EventKind::Declared(Declaration {
-            attempt,
+    let declared = |load, targets_record| EventKind::Attempt {
+        id: attempt,
+        action: AttemptAction::Declared(Declaration {
             load,
             targets_record,
-        })
+        }),
     };
-    let judged = |judgment| EventKind::Judged { attempt, judgment };
+    let judged = |judgment| EventKind::Attempt {
+        id: attempt,
+        action: AttemptAction::Judged { judgment },
+    };
     let no_lift = Judgment::NoLift { reason: None };
 
     match (attempt.entry, attempt.lift, attempt.number.get()) {
         (EVANS, Lift::Pull, 2) => vec![
             declared(kg(75.5), false),
-            EventKind::LoadCorrected { attempt, load },
+            EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::LoadCorrected { load },
+            },
             judged(judgment),
         ],
         (BAUER, Lift::Pull, 3) => vec![
             declared(load, true),
             judged(Judgment::GoodLift),
-            EventKind::JudgmentCorrected { attempt, judgment },
+            EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::JudgmentCorrected { judgment },
+            },
         ],
         (COSTA, Lift::Dip, 3) => vec![
-            EventKind::DeclarationForced {
-                declaration: Declaration {
-                    attempt,
-                    load,
-                    targets_record: false,
+            EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::DeclarationForced {
+                    declaration: Declaration {
+                        load,
+                        targets_record: false,
+                    },
+                    decision: Override::new("Martin", "Wrong load announced").unwrap(),
                 },
-                decision: Override::new("Martin", "Wrong load announced").unwrap(),
             },
             judged(judgment),
         ],
@@ -197,26 +208,28 @@ fn attempt_events(attempt: AttemptId, load: Mass, judgment: Judgment) -> Vec<Eve
         (DUPONT, Lift::Dip, 3) => vec![
             declared(load, false),
             judged(judgment),
-            EventKind::Appealed {
-                attempt,
-                granted: false,
+            EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::Appealed { granted: false },
             },
         ],
         (EVANS, Lift::Squat, 2) => vec![
             declared(load, false),
             judged(no_lift),
-            EventKind::RetakeGranted {
-                attempt,
-                decision: Override::new("Martin", "Bar loaded with 165 kg").unwrap(),
+            EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::RetakeGranted {
+                    decision: Override::new("Martin", "Bar loaded with 165 kg").unwrap(),
+                },
             },
             judged(judgment),
         ],
         (ALVES, Lift::Squat, 3) => vec![
             declared(load, false),
             judged(no_lift),
-            EventKind::Appealed {
-                attempt,
-                granted: true,
+            EventKind::Attempt {
+                id: attempt,
+                action: AttemptAction::Appealed { granted: true },
             },
         ],
         _ => vec![declared(load, false), judged(judgment)],

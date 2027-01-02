@@ -5,8 +5,8 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
-    AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
-    Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, PlatformNumber, Rules, Sex,
+    AttemptAction, AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind,
+    Flight, Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, PlatformNumber, Rules, Sex,
     ShortText, WeightClass, current_attempt, lifting_order,
 };
 
@@ -33,15 +33,20 @@ const fn dip(entry: EntryId, number: u8) -> AttemptId {
 }
 
 fn declared(attempt: AttemptId, kg: f64) -> EventKind {
-    EventKind::Declared(Declaration {
-        attempt,
-        load: Mass::from_kg(kg).unwrap(),
-        targets_record: false,
-    })
+    EventKind::Attempt {
+        id: attempt,
+        action: AttemptAction::Declared(Declaration {
+            load: Mass::from_kg(kg).unwrap(),
+            targets_record: false,
+        }),
+    }
 }
 
 const fn judged(attempt: AttemptId, judgment: Judgment) -> EventKind {
-    EventKind::Judged { attempt, judgment }
+    EventKind::Attempt {
+        id: attempt,
+        action: AttemptAction::Judged { judgment },
+    }
 }
 
 fn entry(id: EntryId, name: &str, bodyweight: f64) -> Entry {
@@ -111,7 +116,10 @@ fn leaves_out_skipped_attempt_until_declared_again() {
     let squat = attempt(A, Lift::Squat, 3);
     let skipped = [
         declared(squat, 180.0),
-        EventKind::AttemptSkipped { attempt: squat },
+        EventKind::Attempt {
+            id: squat,
+            action: AttemptAction::Skipped,
+        },
     ];
     assert_eq!(order(Lift::Squat, skipped.clone()), []);
 
@@ -140,9 +148,11 @@ fn reorders_after_load_correction() {
         [
             declared(dip(A, 1), 50.0),
             declared(dip(B, 1), 45.0),
-            EventKind::LoadCorrected {
-                attempt: dip(A, 1),
-                load: Mass::from_grams(40_000),
+            EventKind::Attempt {
+                id: dip(A, 1),
+                action: AttemptAction::LoadCorrected {
+                    load: Mass::from_grams(40_000),
+                },
             },
         ],
     );
@@ -339,9 +349,11 @@ fn orders_retake_in_its_round() {
             declared(dip(C, 2), 42.5),
             judged(dip(A, 2), NO_LIFT),
             declared(dip(A, 3), 45.0),
-            EventKind::RetakeGranted {
-                attempt: dip(A, 2),
-                decision: Override::new("Martin", "Bar loaded with 50 kg").unwrap(),
+            EventKind::Attempt {
+                id: dip(A, 2),
+                action: AttemptAction::RetakeGranted {
+                    decision: Override::new("Martin", "Bar loaded with 50 kg").unwrap(),
+                },
             },
         ],
     );
