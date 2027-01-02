@@ -169,6 +169,17 @@ but differ, and refused when the meet ids differ. It SHALL also be refused, nami
 the athletes, when each file holds events for the same athlete that the other file
 does not, or when one entry id names two different athletes.
 
+#### Scenario: Athletes added in both files
+
+- **WHEN** both files use the same entry id for a new athlete, and the two athletes
+  have different names and dates of birth
+- **THEN** the merge is refused, names both athletes, and neither file changes
+
+#### Scenario: Athlete of only one file
+
+- **WHEN** one file holds an athlete that the other does not
+- **THEN** the merged file holds that athlete
+
 #### Scenario: Backup restored on one platform
 
 - **WHEN** platform 1's file is restored from a backup, and platform 2's file
@@ -226,6 +237,12 @@ platform or when neither file comes from it.
 - **WHEN** an athlete of platform 2 weighs 72.4 kg in platform 2's file and 74.2 kg
   in platform 1's, and the user confirms the merge
 - **THEN** the merged file holds 72.4 kg
+
+#### Scenario: Name corrected in one file
+
+- **WHEN** the files hold the same date of birth but a different name for an athlete
+- **THEN** the merge lists the difference, and keeps the name of the platform the
+  athlete lifts on
 
 #### Scenario: Athlete moved to another platform in one file
 

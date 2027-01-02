@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::mem;
 
 use osm_domain::{Entry, EntryId, Event, EventKind, Meet, PlatformNumber, ShortText};
 use thiserror::Error;
@@ -12,6 +13,26 @@ use crate::file::{CompetitionFile, SessionError};
 pub struct Merge {
     pub(crate) before: Meet,
     pub(crate) merged: Meet,
+    differences: Vec<Difference>,
+}
+
+impl Merge {
+    /// Returns the entries that differ between the files.
+    ///
+    /// Show them to the user before you apply the merge.
+    #[must_use]
+    pub fn differences(&self) -> &[Difference] {
+        &self.differences
+    }
+}
+
+/// An entry that differs between two files.
+///
+/// The merge keeps the version of the platform the athlete lifts on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Difference {
+    pub kept: Entry,
+    pub discarded: Entry,
 }
 
 /// An error returned when two competition files cannot be merged.
@@ -38,9 +59,16 @@ pub enum MergeError {
     /// The rules changed in both files during the meet.
     #[error("the rules changed in both files")]
     RulesChangedInBoth,
-    /// The files hold different data for these athletes.
-    #[error("the files hold different data for {}", join(.0))]
-    DifferentEntries(Vec<ShortText>),
+    /// The files use the same entry for two athletes.
+    #[error("the files use the same entry for {} and {}", .ours.as_str(), .theirs.as_str())]
+    DifferentAthletes { ours: ShortText, theirs: ShortText },
+    /// These athletes lift on a different platform in each file.
+    #[error("the files disagree on the platform of {}", join(.0))]
+    DifferentPlatforms(Vec<ShortText>),
+    /// The files hold different data for these athletes, who lift on neither
+    /// platform.
+    #[error("the files hold different data for {}, who lift on neither platform", join(.0))]
+    OtherPlatform(Vec<ShortText>),
     /// The meet changed since the merge was prepared.
     #[error("the meet changed since the merge was prepared")]
     MeetChanged,
@@ -58,12 +86,12 @@ pub fn prepare(ours: &CompetitionFile, theirs: &CompetitionFile) -> Result<Merge
     if ours.platform == theirs.platform {
         return Err(MergeError::SamePlatform(ours.platform));
     }
-    let (ours, theirs) = (&ours.meet, &theirs.meet);
-    if ours.initial_rules() != theirs.initial_rules() {
+    if ours.meet.initial_rules() != theirs.meet.initial_rules() {
         return Err(MergeError::DifferentRules);
     }
 
-    let entries = merge_entries(&ours.entries, &theirs.entries)?;
+    let (entries, differences) = merge_entries(ours, theirs)?;
+    let (ours, theirs) = (&ours.meet, &theirs.meet);
     let events = merge_events(ours.events(), theirs.events(), &entries)?;
     let mut merged = Meet::new(
         ours.details.clone(),
@@ -77,24 +105,63 @@ pub fn prepare(ours: &CompetitionFile, theirs: &CompetitionFile) -> Result<Merge
     Ok(Merge {
         before: ours.clone(),
         merged,
+        differences,
     })
 }
 
-fn merge_entries(ours: &[Entry], theirs: &[Entry]) -> Result<Vec<Entry>, MergeError> {
-    let mut entries = ours.to_vec();
-    let mut different = Vec::new();
-    for entry in theirs {
-        match ours.iter().find(|ours| ours.id == entry.id) {
-            None => entries.push(entry.clone()),
-            Some(ours) if ours != entry => different.push(ours.name.clone()),
-            Some(_) => {}
+/// Returns the entries of both files, with the differences between them.
+fn merge_entries(
+    ours: &CompetitionFile,
+    theirs: &CompetitionFile,
+) -> Result<(Vec<Entry>, Vec<Difference>), MergeError> {
+    let mut entries = ours.meet.entries.clone();
+    let mut differences = Vec::new();
+    let (mut moved, mut unknown) = (Vec::new(), Vec::new());
+    for their_entry in &theirs.meet.entries {
+        let Some(entry) = entries.iter_mut().find(|entry| entry.id == their_entry.id) else {
+            entries.push(their_entry.clone());
+            continue;
+        };
+        if entry == their_entry {
+            continue;
+        }
+        if entry.name != their_entry.name && entry.date_of_birth != their_entry.date_of_birth {
+            return Err(MergeError::DifferentAthletes {
+                ours: entry.name.clone(),
+                theirs: their_entry.name.clone(),
+            });
+        }
+
+        let lifts_on = platform(entry);
+        if lifts_on != platform(their_entry) {
+            moved.push(entry.name.clone());
+        } else if lifts_on == Some(ours.platform) {
+            differences.push(Difference {
+                kept: entry.clone(),
+                discarded: their_entry.clone(),
+            });
+        } else if lifts_on == Some(theirs.platform) {
+            let discarded = mem::replace(entry, their_entry.clone());
+            differences.push(Difference {
+                kept: their_entry.clone(),
+                discarded,
+            });
+        } else {
+            unknown.push(entry.name.clone());
         }
     }
-    if different.is_empty() {
-        Ok(entries)
-    } else {
-        Err(MergeError::DifferentEntries(different))
+
+    if !moved.is_empty() {
+        return Err(MergeError::DifferentPlatforms(moved));
     }
+    if !unknown.is_empty() {
+        return Err(MergeError::OtherPlatform(unknown));
+    }
+    Ok((entries, differences))
+}
+
+fn platform(entry: &Entry) -> Option<PlatformNumber> {
+    entry.flight.map(|flight| flight.platform)
 }
 
 /// Returns the events of both logs, in the order they replay.

@@ -26,7 +26,7 @@
 - [ ] 2.3 Implement the migration runner, and keep an example file of each schema
       version in the tests; verify the old-file scenario. Postponed until schema
       version 2: version 1 can change until the first public release
-- [ ] 2.4 Implement merge of another platform's file, with the list of entries that
+- [x] 2.4 Implement merge of another platform's file, with the list of entries that
       differ; verify the weigh-in-on-the-other-computer, two-platform,
       same-platform-number, athlete-recorded-in-both-files, different-meet,
       bodyweight-corrected-in-one-file and athlete-moved-to-another-platform

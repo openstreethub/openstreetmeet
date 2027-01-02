@@ -114,7 +114,8 @@ impl Session {
 
     /// Prepares to merge another platform's file into this one.
     ///
-    /// Changes nothing until you call [`apply_merge`](Self::apply_merge). The merged
+    /// Changes nothing until you call [`apply_merge`](Self::apply_merge): show the
+    /// [`differences`](Merge::differences) to the user before. The merged
     /// meet has the athletes and events of both files, and keeps the details and
     /// the plates of this one.
     ///

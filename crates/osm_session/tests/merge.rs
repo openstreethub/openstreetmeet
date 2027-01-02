@@ -2,10 +2,10 @@ use std::fs;
 use std::path::PathBuf;
 
 use osm_domain::{
-    AttemptAction, AttemptId, Declaration, Entry, EntryId, EventKind, Flight, Judgment, Lift, Mass,
-    Meet, Override, PlatformNumber, ShortText,
+    AttemptAction, AttemptId, Bodyweight, Declaration, Entry, EntryId, EventKind, Flight, Judgment,
+    Lift, Mass, Meet, Override, PlatformNumber, ShortText,
 };
-use osm_session::{MergeError, Session, SessionError};
+use osm_session::{Difference, MergeError, Session, SessionError};
 use tempfile::TempDir;
 
 const FIRST: PlatformNumber = PlatformNumber::new(1).unwrap();
@@ -74,6 +74,21 @@ fn rules_changed(meet: &Meet) -> EventKind {
         rules: Box::new(meet.rules().clone()),
         decision: Override::new("Martin", "Late start").unwrap(),
     }
+}
+
+fn edit_entry(session: &mut Session, id: EntryId, edit: impl FnOnce(&mut Entry)) {
+    let mut meet = session.meet().clone();
+    edit(
+        meet.entries
+            .iter_mut()
+            .find(|entry| entry.id == id)
+            .unwrap(),
+    );
+    session.save(meet).unwrap();
+}
+
+fn weigh(entry: &mut Entry, grams: u32) {
+    entry.bodyweight = Some(Bodyweight::new(Mass::from_grams(grams)).unwrap());
 }
 
 /// A meet whose file was copied for a second platform.
@@ -290,14 +305,122 @@ fn refuses_rules_changed_in_both_files() {
 }
 
 #[test]
-fn refuses_entries_that_differ() {
+fn keeps_the_entry_of_the_platform_the_athlete_lifts_on() {
     let mut platforms = Platforms::new();
-    let mut meet = platforms.second.meet().clone();
-    meet.entries[1].bodyweight = None;
-    platforms.second.save(meet).unwrap();
+    edit_entry(&mut platforms.first, CAMILLE, |entry| weigh(entry, 62_000));
+    edit_entry(&mut platforms.first, ALEX, |entry| weigh(entry, 74_200));
+    edit_entry(&mut platforms.second, ALEX, |entry| weigh(entry, 72_400));
+    let [camille, alex] = [&platforms.first, &platforms.second].map(|s| s.meet().entries.clone());
+    let expected = vec![camille[0].clone(), alex[1].clone()];
+
+    let merge = platforms
+        .first
+        .prepare_merge(platforms.second.path())
+        .unwrap();
+    assert_eq!(
+        merge.differences(),
+        [
+            Difference {
+                kept: camille[0].clone(),
+                discarded: alex[0].clone(),
+            },
+            Difference {
+                kept: alex[1].clone(),
+                discarded: camille[1].clone(),
+            },
+        ]
+    );
+    platforms.first.apply_merge(merge).unwrap();
+
+    let opened = Session::open(platforms.first.path()).unwrap();
+    assert_eq!(opened.meet().entries, expected);
+}
+
+#[test]
+fn lists_no_difference_between_identical_entries() {
+    let platforms = Platforms::new();
+    let merge = platforms
+        .first
+        .prepare_merge(platforms.second.path())
+        .unwrap();
+    assert_eq!(merge.differences(), []);
+}
+
+#[test]
+fn accepts_a_corrected_name_or_date_of_birth() {
+    let corrections: [fn(&mut Entry); 2] = [
+        |entry| entry.name = ShortText::new("Alexe Martin").unwrap(),
+        |entry| entry.date_of_birth = entry.date_of_birth.succ_opt().unwrap(),
+    ];
+    for correct in corrections {
+        let mut platforms = Platforms::new();
+        edit_entry(&mut platforms.second, ALEX, correct);
+        platforms.merge();
+        assert_eq!(platforms.first.meet(), platforms.second.meet());
+    }
+}
+
+#[test]
+fn refuses_one_entry_for_two_athletes() {
+    let mut platforms = Platforms::new();
+    edit_entry(&mut platforms.second, ALEX, |entry| {
+        entry.name = ShortText::new("Noa Roux").unwrap();
+        entry.date_of_birth = entry.date_of_birth.succ_opt().unwrap();
+    });
     assert_eq!(
         platforms.refusal().to_string(),
-        "the files hold different data for Alex Martin"
+        "the files use the same entry for Alex Martin and Noa Roux"
+    );
+}
+
+#[test]
+fn refuses_an_athlete_moved_to_another_platform_in_one_file() {
+    let moves: [fn(&mut Entry); 2] = [
+        |entry| entry.flight.as_mut().unwrap().platform = FIRST,
+        |entry| entry.flight = None,
+    ];
+    for change in moves {
+        let mut platforms = Platforms::new();
+        edit_entry(&mut platforms.second, ALEX, change);
+        assert_eq!(
+            platforms.refusal().to_string(),
+            "the files disagree on the platform of Alex Martin"
+        );
+    }
+}
+
+#[test]
+fn refuses_different_data_for_an_athlete_of_neither_platform() {
+    for flight_platform in [None, PlatformNumber::new(3)] {
+        let mut platforms = Platforms::new();
+        for (session, grams) in [
+            (&mut platforms.first, 74_200),
+            (&mut platforms.second, 72_400),
+        ] {
+            edit_entry(session, ALEX, |entry| {
+                weigh(entry, grams);
+                entry.flight = flight_platform.map(|platform| Flight {
+                    platform,
+                    ..entry.flight.unwrap()
+                });
+            });
+        }
+        assert!(matches!(platforms.refusal(), MergeError::OtherPlatform(_)));
+    }
+}
+
+#[test]
+fn continues_an_attempt_declared_on_the_other_platform() {
+    let mut platforms = Platforms::new();
+    platforms.second.record(declared(CAMILLE, 40_000)).unwrap();
+    platforms.merge();
+    platforms.first.record(declared(CAMILLE, 45_000)).unwrap();
+    platforms.first.record(good_lift(CAMILLE)).unwrap();
+
+    let attempts = platforms.first.meet().attempts();
+    assert_eq!(
+        attempts.best_lift(CAMILLE, Lift::MuscleUp),
+        Some(Mass::from_grams(45_000))
     );
 }
 
