@@ -187,24 +187,23 @@ impl Session {
         self.save(meet)
     }
 
-    /// Copies the last saved meet to a second folder, such as a USB stick.
+    /// Copies the last saved meet to a second folder, for example on a USB stick.
     ///
-    /// Call it before you close the meet, so that the results survive the loss of the
-    /// computer. It blocks until the copy is written to the disk, which can take a
-    /// while on a slow USB stick.
+    /// Call it before you drop the session, so that the folder holds the latest
+    /// results. It blocks until the copy is written to the disk.
     ///
     /// Each platform of a meet has its own subfolder in `folder`, which keeps the
-    /// newest 50 copies. Platforms can therefore share a USB stick. Each copy is a
-    /// complete competition file: pass its path to [`open`](Self::open) to use it.
+    /// newest 50 copies. Sessions of different platforms can therefore share a folder.
+    /// Each copy is a complete competition file: pass its path to
+    /// [`open`](Self::open) to use it.
     ///
     /// # Errors
     ///
     /// Returns an error of kind [`NotFound`](io::ErrorKind::NotFound) if `folder`
-    /// does not exist, for example because the USB stick is unplugged, or another
-    /// [`io::Error`] if it cannot be read or written.
+    /// does not exist, or another [`io::Error`] if it cannot be read or written.
     ///
     /// The competition file does not change and the session stays open, so you can
-    /// let the user plug the USB stick back in and try again.
+    /// call this method again.
     ///
     /// # Examples
     ///
@@ -212,7 +211,7 @@ impl Session {
     /// use osm_session::Session;
     ///
     /// let session = Session::open("lyon.json")?;
-    /// session.copy_to("/media/usb-stick")?;
+    /// session.copy_to("/mnt/backups")?;
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn copy_to(&self, folder: impl AsRef<Path>) -> io::Result<()> {

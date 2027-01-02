@@ -88,8 +88,8 @@ pub fn copy_to(
     now: DateTime<Utc>,
 ) -> io::Result<()> {
     let folder = chosen.join(copy_folder_name(path, file));
-    // Create only the subfolder. If the chosen folder is missing, the USB stick is
-    // probably unplugged, and its path must not be created on the computer's disk.
+    // Create only the subfolder. If the chosen folder is missing, its disk may be
+    // disconnected, and creating the folder would put the copy on another disk.
     if let Err(error) = fs::create_dir(&folder)
         && error.kind() != ErrorKind::AlreadyExists
     {
