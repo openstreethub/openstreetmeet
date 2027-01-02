@@ -15,7 +15,7 @@ fn details() -> MeetDetails {
     }
 }
 
-fn inventory<const N: usize>(plates: [(i32, usize); N]) -> Inventory {
+fn inventory<const N: usize>(plates: [(u32, usize); N]) -> Inventory {
     let plates = plates.map(|(grams, count)| PlateStock {
         plate: Plate {
             weight: Mass::from_grams(grams),
@@ -36,12 +36,12 @@ fn inventory<const N: usize>(plates: [(i32, usize); N]) -> Inventory {
     }
 }
 
-fn load(inventory: &Inventory, lift: Lift, grams: i32) -> Result<Vec<i32>, ImpossibleLoad> {
+fn load(inventory: &Inventory, lift: Lift, grams: u32) -> Result<Vec<u32>, ImpossibleLoad> {
     let plates = inventory.plates_for(lift, Mass::from_grams(grams))?;
     Ok(plates.iter().map(|plate| plate.weight.grams()).collect())
 }
 
-const fn impossible(closest: i32) -> ImpossibleLoad {
+const fn impossible(closest: u32) -> ImpossibleLoad {
     ImpossibleLoad {
         closest: Some(Mass::from_grams(closest)),
     }

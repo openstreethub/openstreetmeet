@@ -14,7 +14,7 @@ use osm_domain::{
 const FULL_TOTAL: [Lift; 4] = [Lift::MuscleUp, Lift::Pull, Lift::Dip, Lift::Squat];
 const RIS: RankingFormula = RankingFormula::Ris(RisEdition::V2026);
 
-fn athlete(id: u32, sex: Sex, class_kg: i32, bodyweight: Option<i32>) -> Entry {
+fn athlete(id: u32, sex: Sex, class_kg: u32, bodyweight: Option<u32>) -> Entry {
     Entry {
         id: EntryId(id),
         name: format!("Athlete {id}"),
@@ -36,7 +36,7 @@ fn full_total(ranking_formula: RankingFormula) -> Rules {
 }
 
 /// Records one good attempt per lift, with the whole total on the squat.
-fn log(results: &[(Entry, i32)]) -> Vec<Event> {
+fn log(results: &[(Entry, u32)]) -> Vec<Event> {
     let kinds = results.iter().flat_map(|(entry, total)| {
         FULL_TOTAL.into_iter().flat_map(|lift| {
             let attempt = AttemptId {
@@ -68,7 +68,7 @@ fn log(results: &[(Entry, i32)]) -> Vec<Event> {
         .collect()
 }
 
-fn places(results: &[(Entry, i32)], rules: &Rules) -> HashMap<EntryId, usize> {
+fn places(results: &[(Entry, u32)], rules: &Rules) -> HashMap<EntryId, usize> {
     let entries: Vec<_> = results.iter().map(|(entry, _)| entry.clone()).collect();
     cross_class_places(&entries, &replay(&entries, rules, &log(results)), rules)
 }

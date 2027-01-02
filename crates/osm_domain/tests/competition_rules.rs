@@ -155,7 +155,7 @@ fn log(kinds: impl IntoIterator<Item = EventKind>) -> Vec<Event> {
         .collect()
 }
 
-const fn dip(number: u8, grams: i32) -> Declaration {
+const fn dip(number: u8, grams: u32) -> Declaration {
     Declaration {
         attempt: attempt(Lift::Dip, number),
         load: Mass::from_grams(grams),
@@ -163,7 +163,7 @@ const fn dip(number: u8, grams: i32) -> Declaration {
     }
 }
 
-fn minimum_dip_jump(grams: i32) -> Rules {
+fn minimum_dip_jump(grams: u32) -> Rules {
     let mut rules = rules([Lift::Dip]);
     rules.lifts.dip.minimum_jump = Mass::from_grams(grams);
     rules

@@ -34,7 +34,7 @@ fn entry() -> Entry {
     }
 }
 
-const fn declaration(lift: Lift, number: u8, grams: i32) -> Declaration {
+const fn declaration(lift: Lift, number: u8, grams: u32) -> Declaration {
     Declaration {
         attempt: AttemptId {
             entry: ATHLETE,
@@ -46,12 +46,12 @@ const fn declaration(lift: Lift, number: u8, grams: i32) -> Declaration {
     }
 }
 
-const fn declared(lift: Lift, number: u8, grams: i32) -> EventKind {
+const fn declared(lift: Lift, number: u8, grams: u32) -> EventKind {
     EventKind::Declared(declaration(lift, number, grams))
 }
 
 /// Returns a good first attempt in each lift.
-fn good_lifts(entry: EntryId, lifts: &[Lift], grams: i32) -> impl Iterator<Item = EventKind> {
+fn good_lifts(entry: EntryId, lifts: &[Lift], grams: u32) -> impl Iterator<Item = EventKind> {
     lifts.iter().flat_map(move |&lift| {
         let mut declaration = declaration(lift, 1, grams);
         declaration.attempt.entry = entry;

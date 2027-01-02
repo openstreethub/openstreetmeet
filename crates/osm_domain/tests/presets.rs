@@ -40,9 +40,9 @@ const fn inventory() -> Inventory {
 /// Checks a load after the given loads were declared, one event each.
 fn declare(
     rules: &Rules,
-    earlier: &[(AttemptId, i32)],
+    earlier: &[(AttemptId, u32)],
     attempt: AttemptId,
-    grams: i32,
+    grams: u32,
 ) -> Result<(), RuleViolation> {
     let declaration = |attempt, grams| Declaration {
         attempt,
@@ -67,7 +67,7 @@ fn fnsl() -> Rules {
     preset.unwrap().rules
 }
 
-fn weighed(grams: i32) -> Entry {
+fn weighed(grams: u32) -> Entry {
     Entry {
         id: EntryId(1),
         name: "Alves".to_owned(),

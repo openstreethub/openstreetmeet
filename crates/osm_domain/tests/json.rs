@@ -191,6 +191,11 @@ fn refuses_a_blank_city() {
 }
 
 #[test]
+fn refuses_a_negative_mass() {
+    assert!(serde_json::from_value::<Mass>(json!(-20_000)).is_err());
+}
+
+#[test]
 fn refuses_a_format_without_lifts() {
     assert!(serde_json::from_value::<Format>(json!([])).is_err());
 }

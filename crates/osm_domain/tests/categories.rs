@@ -28,11 +28,11 @@ const fn date(year: i32, month: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(year, month, day).unwrap()
 }
 
-const fn up_to(kg: i32) -> WeightClass {
+const fn up_to(kg: u32) -> WeightClass {
     WeightClass::UpTo(Mass::from_grams(kg * 1_000))
 }
 
-const fn over(kg: i32) -> WeightClass {
+const fn over(kg: u32) -> WeightClass {
     WeightClass::Over(Mass::from_grams(kg * 1_000))
 }
 
@@ -131,7 +131,7 @@ fn sorts_weight_classes_and_adds_open_class() {
 }
 
 /// Returns whether a man of the given bodyweight is out of a class.
-fn is_out_of_class(class: WeightClass, lower_tolerance: Option<i32>, grams: i32) -> bool {
+fn is_out_of_class(class: WeightClass, lower_tolerance: Option<u32>, grams: u32) -> bool {
     let rules = Rules {
         lower_tolerance: lower_tolerance.map(Mass::from_grams),
         ..rules([Lift::Pull])

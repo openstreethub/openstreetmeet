@@ -130,7 +130,7 @@ fn fnsl_2026() -> Preset {
 
 const THREE: NonZeroU8 = NonZeroU8::new(3).unwrap();
 
-fn grams<const N: usize>(grams: [i32; N]) -> Vec<Mass> {
+fn grams<const N: usize>(grams: [u32; N]) -> Vec<Mass> {
     grams.map(Mass::from_grams).to_vec()
 }
 
