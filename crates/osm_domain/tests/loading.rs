@@ -1,12 +1,18 @@
 use chrono::NaiveDate;
 use osm_domain::{
-    Bar, Color, ImpossibleLoad, Inventory, Lift, Mass, Meet, MeetDetails, Plate, PlateStock,
-    ShortText, default_preset,
+    Bar, Color, ImpossibleLoad, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, Plate,
+    PlateStock, ShortText, default_preset,
 };
 
 fn details() -> MeetDetails {
     let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
-    MeetDetails::new(ShortText::new("Open de Lyon").unwrap(), day, day).unwrap()
+    MeetDetails {
+        name: ShortText::new("Open de Lyon").unwrap(),
+        days: MeetDays::new(day, day).unwrap(),
+        city: None,
+        country: None,
+        federation: None,
+    }
 }
 
 fn inventory<const N: usize>(plates: [(i32, usize); N]) -> Inventory {

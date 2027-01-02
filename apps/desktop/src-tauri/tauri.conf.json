@@ -30,7 +30,7 @@
     "homepage": "https://openstreetmeet.org",
     "license": "AGPL-3.0-or-later",
     "category": "Sports",
-    "shortDescription": "Run your streetlifting competition",
+    "shortDescription": "Run your Streetlifting competition",
     "macOS": {
       "signingIdentity": "-"
     },

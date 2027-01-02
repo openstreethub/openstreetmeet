@@ -1,4 +1,4 @@
-//! Domain types and rules for running a streetlifting competition.
+//! Domain types and rules for running a Streetlifting competition.
 //!
 //! The competition file stores a [`Meet`] as JSON. When you change one of its
 //! types, add a migration so that existing files still open.
@@ -26,8 +26,8 @@ pub use event::{
 pub use loading::{Bar, Color, ImpossibleLoad, Inventory, Plate, PlateStock};
 pub use mass::{Mass, MassError};
 pub use meet::{
-    AgeRange, Division, Entry, EntryError, EntryId, Flight, Meet, MeetDetails, MeetDetailsError,
-    MeetStarted, Sex, WeightClass, WeightClasses, validate_entry,
+    AgeRange, Division, Entry, EntryError, EntryId, Flight, Meet, MeetDays, MeetDaysError,
+    MeetDetails, MeetStarted, Sex, WeightClass, WeightClasses, validate_entry,
 };
 pub use order::{current_attempt, lifting_order};
 pub use presets::{Preset, default_preset, presets};

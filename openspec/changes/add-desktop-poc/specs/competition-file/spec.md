@@ -23,7 +23,7 @@ event log, a schema version number, and the version of the app that last wrote i
 The meet SHALL hold its name, first and last day, city, country and organizing
 federation. Only the name and the first day SHALL be required to run the meet. The
 app SHALL refuse a blank or over 100 characters long text, a last day before the
-first one, and a meet of more than 14 days.
+first one, and a meet of more than 7 days.
 
 #### Scenario: Local meet
 

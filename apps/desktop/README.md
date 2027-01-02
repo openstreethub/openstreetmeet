@@ -1,6 +1,6 @@
 # OpenStreetmeet desktop
 
-Run a streetlifting competition on Windows, macOS and Linux. Built with
+Run a Streetlifting competition on Windows, macOS and Linux. Built with
 [Tauri](https://tauri.app) and [Svelte](https://svelte.dev).
 
 ## Development

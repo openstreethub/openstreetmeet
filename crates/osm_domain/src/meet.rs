@@ -6,7 +6,7 @@ use thiserror::Error;
 
 use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules, ShortText};
 
-/// A streetlifting meet.
+/// A Streetlifting meet.
 ///
 /// The log of events is append-only. To fix a mistake, record an
 /// [`EventKind::LoadCorrected`] or [`EventKind::JudgmentCorrected`].
@@ -15,10 +15,16 @@ use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules, Sho
 ///
 /// ```
 /// use chrono::NaiveDate;
-/// use osm_domain::{Bar, Inventory, Mass, Meet, MeetDetails, ShortText, default_preset};
+/// use osm_domain::{Bar, Inventory, Mass, Meet, MeetDays, MeetDetails, ShortText, default_preset};
 ///
 /// let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
-/// let details = MeetDetails::new(ShortText::new("Open de Lyon")?, day, day)?;
+/// let details = MeetDetails {
+///     name: ShortText::new("Open de Lyon")?,
+///     days: MeetDays::new(day, day)?,
+///     city: None,
+///     country: None,
+///     federation: None,
+/// };
 /// let inventory = Inventory {
 ///     bar: Bar {
 ///         weight: Mass::from_grams(20_000),
@@ -153,96 +159,79 @@ impl Meet {
 pub struct MeetStarted;
 
 /// General information about a meet.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MeetDetails {
     pub name: ShortText,
-    first_day: NaiveDate,
-    last_day: NaiveDate,
+    pub days: MeetDays,
     pub city: Option<ShortText>,
     pub country: Option<ShortText>,
     /// The federation that organizes the meet.
     pub federation: Option<ShortText>,
 }
 
-/// An error returned when creating [`MeetDetails`].
+/// The days of a meet, from the first to the last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct MeetDays {
+    first: NaiveDate,
+    last: NaiveDate,
+}
+
+/// An error returned when creating [`MeetDays`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-pub enum MeetDetailsError {
+pub enum MeetDaysError {
     /// The last day is before the first one.
     #[error("the last day of the meet is before the first one")]
     EndsBeforeStart,
-    /// The meet lasts more than [`MeetDetails::MAX_DAYS`] days.
-    #[error("the meet lasts more than {} days", MeetDetails::MAX_DAYS)]
+    /// The meet lasts more than [`MeetDays::MAX`] days.
+    #[error("the meet lasts more than {} days", MeetDays::MAX)]
     TooLong,
 }
 
-impl MeetDetails {
-    /// The maximum number of days, which catches a wrong month or year.
-    pub const MAX_DAYS: i64 = 14;
+impl MeetDays {
+    /// The maximum number of days.
+    pub const MAX: i64 = 7;
 
-    /// Creates the details of a meet, without a city, country or federation.
-    ///
-    /// For a one-day meet, pass the same day twice.
+    /// Creates the days of a meet. Both are the same for a one-day meet.
     ///
     /// # Errors
     ///
     /// Returns an error if the last day is before the first one or if the meet
     /// is too long.
-    pub fn new(
-        name: ShortText,
-        first_day: NaiveDate,
-        last_day: NaiveDate,
-    ) -> Result<Self, MeetDetailsError> {
-        if last_day < first_day {
-            return Err(MeetDetailsError::EndsBeforeStart);
+    pub fn new(first: NaiveDate, last: NaiveDate) -> Result<Self, MeetDaysError> {
+        if last < first {
+            return Err(MeetDaysError::EndsBeforeStart);
         }
-        if (last_day - first_day).num_days() >= Self::MAX_DAYS {
-            return Err(MeetDetailsError::TooLong);
+        if (last - first).num_days() >= Self::MAX {
+            return Err(MeetDaysError::TooLong);
         }
-        Ok(Self {
-            name,
-            first_day,
-            last_day,
-            city: None,
-            country: None,
-            federation: None,
-        })
+        Ok(Self { first, last })
     }
 
-    /// Returns the first day of the meet.
+    /// Returns the first day.
     #[must_use]
-    pub const fn first_day(&self) -> NaiveDate {
-        self.first_day
+    pub const fn first(self) -> NaiveDate {
+        self.first
     }
 
-    /// Returns the last day of the meet.
+    /// Returns the last day.
     #[must_use]
-    pub const fn last_day(&self) -> NaiveDate {
-        self.last_day
+    pub const fn last(self) -> NaiveDate {
+        self.last
     }
 }
 
-impl<'de> Deserialize<'de> for MeetDetails {
+impl<'de> Deserialize<'de> for MeetDays {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Fields {
-            name: ShortText,
-            first_day: NaiveDate,
-            last_day: NaiveDate,
-            city: Option<ShortText>,
-            country: Option<ShortText>,
-            federation: Option<ShortText>,
+            first: NaiveDate,
+            last: NaiveDate,
         }
 
-        let fields = Fields::deserialize(deserializer)?;
-        let details =
-            Self::new(fields.name, fields.first_day, fields.last_day).map_err(de::Error::custom)?;
-        Ok(Self {
-            city: fields.city,
-            country: fields.country,
-            federation: fields.federation,
-            ..details
-        })
+        let Fields { first, last } = Fields::deserialize(deserializer)?;
+        Self::new(first, last).map_err(de::Error::custom)
     }
 }
 

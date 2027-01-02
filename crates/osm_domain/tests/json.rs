@@ -9,8 +9,9 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use osm_domain::{
     AgeRange, AttemptId, Color, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
-    Format, Judgment, Lift, Mass, Meet, MeetDetails, OrderTieBreak, Override, Plate, PlateStock,
-    RankTieBreak, RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClass, WeightClasses,
+    Format, Judgment, Lift, Mass, Meet, MeetDays, MeetDetails, OrderTieBreak, Override, Plate,
+    PlateStock, RankTieBreak, RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClass,
+    WeightClasses,
 };
 use serde_json::{Value, json};
 
@@ -24,11 +25,14 @@ fn text(text: &str) -> ShortText {
 }
 
 fn details() -> MeetDetails {
-    let [first_day, last_day] = [15, 16].map(|day| NaiveDate::from_ymd_opt(2027, 5, day).unwrap());
-    let mut details = MeetDetails::new(text("Open de Lyon"), first_day, last_day).unwrap();
-    details.city = Some(text("Lyon"));
-    details.country = Some(text("France"));
-    details
+    let [first, last] = [15, 16].map(|day| NaiveDate::from_ymd_opt(2027, 5, day).unwrap());
+    MeetDetails {
+        name: text("Open de Lyon"),
+        days: MeetDays::new(first, last).unwrap(),
+        city: Some(text("Lyon")),
+        country: Some(text("France")),
+        federation: None,
+    }
 }
 
 fn entry() -> Entry {
@@ -175,7 +179,7 @@ fn refuses_a_decision_without_a_reason() {
 #[test]
 fn refuses_a_meet_that_ends_before_it_starts() {
     let mut details = serde_json::to_value(details()).unwrap();
-    details["last_day"] = json!("2027-05-14");
+    details["days"]["last"] = json!("2027-05-14");
     assert!(serde_json::from_value::<MeetDetails>(details).is_err());
 }
 
