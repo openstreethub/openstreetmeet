@@ -29,10 +29,18 @@ localStorage limits, and a process that can host the phase 2 server.
 Alternative: OpenLifter-style static web app; rejected because the browser
 cannot guarantee the write before confirming an action.
 
+**Crates.** `crates/osm_session` holds the open meet: it records an event, writes
+the file and returns the new state. It also covers backups, migrations, the merge
+and the file lock. It depends on `osm_domain`, which stays free of files, and
+knows nothing of Tauri, so the phase 2 server can use it and its tests need no
+window. The desktop crate only holds the Tauri commands, which call
+`osm_session`. Alternative: keep this code in the desktop crate; rejected, the
+server would then depend on the desktop app.
+
 **Command flow.** The UI sends one command per user action (`declare`, `judge`,
-`correct`, ...). The Rust side appends the event, writes the file, then returns
-the recomputed view state. The UI shows success only after the write returns,
-which gives the "save on every event" requirement.
+`correct`, ...). The command calls `osm_session`, which appends the event, writes
+the file, then returns the recomputed view state. The UI shows success only after
+the write returns, which gives the "save on every event" requirement.
 
 **One platform per scoring table.** The Rust commands of the scoring table compare
 the platform of the athlete's flight with the one of the laptop, so the UI cannot
@@ -66,7 +74,7 @@ event, nothing changes and nothing is copied.
 serialized from core types. No database: a meet is a few thousand events, about
 a megabyte, so rewriting the whole file per event is cheap, and one JSON file
 can be copied to a USB stick, read by hand and merged. Migrations are pure
-functions `vN -> vN+1` on `serde_json::Value`, living in the desktop crate.
+functions `vN -> vN+1` on `serde_json::Value`, in `osm_session`.
 
 **Merge.** Refuse a file with another `meet_id`. Union the logs by `EventId`;
 an id present on both sides with different content means two laptops shared a
@@ -116,10 +124,10 @@ importer refuses. The name becomes a label holding a part of the meet id, since
 OpenStreetlifting would join two athletes with the same label. This hides the name
 but is not full anonymity, and the app says so.
 
-**Tests.** Many unit tests; integration tests on the Tauri commands in Rust
-(save before confirm, merge, migration) and on Svelte components with Vitest
-and Testing Library (keyboard judgment, refusal shown, French display). A
-command or component test counts as the integration test a spec scenario needs.
+**Tests.** Many unit tests; integration tests on `osm_session` in Rust (save
+before confirm, merge, migration) and on Svelte components with Vitest and
+Testing Library (keyboard judgment, refusal shown, French display). A session or
+component test counts as the integration test a spec scenario needs.
 No end-to-end driver in v1; task 7.1 checks the whole app by hand.
 
 ## Risks / Trade-offs

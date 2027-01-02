@@ -15,9 +15,10 @@
 
 ## 2. Competition file
 
-- [ ] 2.1 Implement new/open/save with meet id, platform number, atomic writes
-      and save-before-confirm; verify a test that kills the process mid-write
-      leaves a readable file, and the second-platform scenario
+- [ ] 2.1 Create `crates/osm_session` and implement new/open/save with meet id,
+      platform number, atomic writes and save-before-confirm; verify a test that
+      kills the process mid-write leaves a readable file, and the second-platform
+      scenario
 - [ ] 2.2 Implement backups in the write path (5 minutes since the newest one)
       with pruning and "open backup"; verify tests for the 5-minute interval,
       no backup without a new event, and the 50-file limit

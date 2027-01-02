@@ -54,7 +54,8 @@ timers, referee devices, Mx athletes, pound plates, end-to-end UI test driver.
 
 ## Impact
 
-- New `apps/desktop` (Tauri 2, Svelte 5) depending on `crates/osm_domain`.
+- New `apps/desktop` (Tauri 2, Svelte 5), and new `crates/osm_session` for the
+  competition file, both depending on `crates/osm_domain`.
 - Reuses OpenStreetlifting translations (`frontend/src/lib/i18n/*.ts`) and
   design system; a shared `packages/ui` may follow.
 - Depends on the OpenStreetlifting athlete search API, which is read-only, and
