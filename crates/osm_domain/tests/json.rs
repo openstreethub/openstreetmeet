@@ -10,7 +10,7 @@ use chrono::NaiveDate;
 use osm_domain::{
     AgeRange, AttemptId, Color, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
     Format, Judgment, Lift, Mass, Meet, MeetDetails, OrderTieBreak, Override, Plate, PlateStock,
-    RankTieBreak, RankingFormula, RisEdition, Rules, Sex, WeightClass, WeightClasses,
+    RankTieBreak, RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClass, WeightClasses,
 };
 use serde_json::{Value, json};
 
@@ -19,11 +19,15 @@ mod common;
 
 const FIXTURE: &str = include_str!("fixtures/meet.json");
 
+fn text(text: &str) -> ShortText {
+    ShortText::new(text).unwrap()
+}
+
 fn details() -> MeetDetails {
     let [first_day, last_day] = [15, 16].map(|day| NaiveDate::from_ymd_opt(2027, 5, day).unwrap());
-    let mut details = MeetDetails::new("Open de Lyon", first_day, last_day).unwrap();
-    details.city = Some("Lyon".to_owned());
-    details.country = Some("France".to_owned());
+    let mut details = MeetDetails::new(text("Open de Lyon"), first_day, last_day).unwrap();
+    details.city = Some(text("Lyon"));
+    details.country = Some(text("France"));
     details
 }
 
@@ -172,6 +176,13 @@ fn refuses_a_decision_without_a_reason() {
 fn refuses_a_meet_that_ends_before_it_starts() {
     let mut details = serde_json::to_value(details()).unwrap();
     details["last_day"] = json!("2027-05-14");
+    assert!(serde_json::from_value::<MeetDetails>(details).is_err());
+}
+
+#[test]
+fn refuses_a_blank_city() {
+    let mut details = serde_json::to_value(details()).unwrap();
+    details["city"] = json!(" ");
     assert!(serde_json::from_value::<MeetDetails>(details).is_err());
 }
 

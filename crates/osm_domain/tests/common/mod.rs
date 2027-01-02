@@ -4,7 +4,7 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use osm_domain::{
     AttemptTable, Bar, Division, Entry, Event, Format, Inventory, Lift, LiftRules, Mass, Meet,
-    MeetDetails, PerLift, RankingFormula, Rules, Sex, WeightClasses,
+    MeetDetails, PerLift, RankingFormula, Rules, Sex, ShortText, WeightClasses,
 };
 
 /// Returns the attempts of a meet after the given events.
@@ -19,7 +19,7 @@ pub fn replay(entries: &[Entry], rules: &Rules, events: &[Event]) -> AttemptTabl
 /// Returns the details of a one-day meet.
 pub fn details() -> MeetDetails {
     let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
-    MeetDetails::new("Open de Lyon", day, day).unwrap()
+    MeetDetails::new(ShortText::new("Open de Lyon").unwrap(), day, day).unwrap()
 }
 
 /// Returns a 25 kg bar, collars included, without plates.

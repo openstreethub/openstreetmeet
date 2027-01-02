@@ -4,8 +4,8 @@ use chrono::NaiveDate;
 use osm_domain::{
     AttemptId, AttemptTable, Bar, Declaration, Entry, EntryError, EntryId, Event, EventId,
     EventKind, Inventory, Lift, Mass, Meet, MeetDetails, OrderTieBreak, RankingFormula, RisEdition,
-    RuleViolation, Rules, Sex, WeightClass, default_preset, presets, validate_declaration,
-    validate_entry,
+    RuleViolation, Rules, Sex, ShortText, WeightClass, default_preset, presets,
+    validate_declaration, validate_entry,
 };
 
 const fn attempt(lift: Lift, number: u8) -> AttemptId {
@@ -18,7 +18,7 @@ const fn attempt(lift: Lift, number: u8) -> AttemptId {
 
 fn details() -> MeetDetails {
     let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
-    MeetDetails::new("Open de Lyon", day, day).unwrap()
+    MeetDetails::new(ShortText::new("Open de Lyon").unwrap(), day, day).unwrap()
 }
 
 const fn inventory() -> Inventory {

@@ -14,6 +14,7 @@ mod ranking;
 mod record;
 mod ris;
 mod rules;
+mod text;
 mod validate;
 
 pub use osl_domain::ris::Edition as RisEdition;
@@ -36,6 +37,7 @@ pub use ris::ris_score;
 pub use rules::{
     Format, Lift, LiftRules, OrderTieBreak, PerLift, RankTieBreak, RankingFormula, Rules,
 };
+pub use text::{ShortText, ShortTextError};
 pub use validate::{
     AppealError, LoadCorrectionError, RuleViolation, RulesError, SkipError, validate_appeal,
     validate_declaration, validate_load_correction, validate_rules, validate_skip,

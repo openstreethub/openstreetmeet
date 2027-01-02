@@ -21,12 +21,19 @@ event log, a schema version number, and the version of the app that last wrote i
 ### Requirement: Meet details
 
 The meet SHALL hold its name, first and last day, city, country and organizing
-federation. Only the name and the first day SHALL be required to run the meet.
+federation. Only the name and the first day SHALL be required to run the meet. The
+app SHALL refuse a blank or over 100 characters long text, a last day before the
+first one, and a meet of more than 14 days.
 
 #### Scenario: Local meet
 
 - **WHEN** the organizer enters only a name and a first day
 - **THEN** the meet can be run to the end
+
+#### Scenario: Wrong year
+
+- **WHEN** the organizer enters 2027-05-15 as the first day and 2028-05-16 as the last
+- **THEN** the app refuses the days and says that the meet is too long
 
 ### Requirement: Platform number
 
