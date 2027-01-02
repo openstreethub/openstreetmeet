@@ -10,6 +10,7 @@ use crate::backup::{self, Backup};
 use crate::file::{self, CompetitionFile, MeetId, SessionError};
 use crate::lock::{self, FileLock};
 use crate::merge::{self, Merge, MergeError};
+use crate::second_folder::SecondFolder;
 
 /// A meet opened from its competition file.
 ///
@@ -20,10 +21,21 @@ pub struct Session {
     path: PathBuf,
     file: CompetitionFile,
     backup_error: Option<io::Error>,
+    second_folder: Option<SecondFolder>,
     _lock: FileLock,
 }
 
 impl Session {
+    const fn new(path: PathBuf, file: CompetitionFile, lock: FileLock) -> Self {
+        Self {
+            path,
+            file,
+            backup_error: None,
+            second_folder: None,
+            _lock: lock,
+        }
+    }
+
     /// Creates a competition file for a new meet.
     ///
     /// The session records events for `platform`.
@@ -42,12 +54,7 @@ impl Session {
         let lock = FileLock::acquire(&path)?;
         let file = CompetitionFile::new(MeetId::random(), platform, meet);
         file::create(&path, &file)?;
-        Ok(Self {
-            path,
-            file,
-            backup_error: None,
-            _lock: lock,
-        })
+        Ok(Self::new(path, file, lock))
     }
 
     /// Opens a competition file.
@@ -64,12 +71,7 @@ impl Session {
         fs::metadata(&path)?;
         let lock = FileLock::acquire(&path)?;
         let file = file::read(&path)?;
-        Ok(Self {
-            path,
-            file,
-            backup_error: None,
-            _lock: lock,
-        })
+        Ok(Self::new(path, file, lock))
     }
 
     /// Returns the backups of a competition file, newest first.
@@ -96,12 +98,7 @@ impl Session {
         let path = backup.competition().to_owned();
         let lock = FileLock::acquire(&path)?;
         let file = backup::restore(backup, now())?;
-        Ok(Self {
-            path,
-            file,
-            backup_error: None,
-            _lock: lock,
-        })
+        Ok(Self::new(path, file, lock))
     }
 
     /// Replaces the meet and writes it to the file.
@@ -164,7 +161,15 @@ impl Session {
         let file = CompetitionFile::new(self.meet_id(), platform, meet);
         file::replace(&self.path, &file)?;
         self.file = file;
-        self.backup_error = backup::back_up_if_due(&self.path, &self.file, now()).err();
+
+        let now = now();
+        let backed_up = backup::back_up_if_due(&self.path, &self.file, now);
+        if matches!(backed_up, Ok(true))
+            && let Some(folder) = &mut self.second_folder
+        {
+            folder.start_copy(&self.path, &self.file, now);
+        }
+        self.backup_error = backed_up.err();
         Ok(())
     }
 
@@ -187,35 +192,69 @@ impl Session {
         self.save(meet)
     }
 
-    /// Copies the last saved meet to a second folder, for example on a USB stick.
+    /// Chooses a second folder that receives a copy of each backup, or stops the
+    /// copies with `None`.
     ///
-    /// Call it before you drop the session, so that the folder holds the latest
-    /// results. It blocks until the copy is written to the disk.
+    /// Choose a folder on another disk, for example a USB stick, so that the results
+    /// survive the loss of the computer. Copies run in the background: a slow disk
+    /// never delays [`save`](Self::save) or [`record`](Self::record). If a copy fails,
+    /// the meet stays saved: show [`second_folder_error`](Self::second_folder_error) to
+    /// the user.
     ///
     /// Each platform of a meet has its own subfolder in `folder`, which keeps the
     /// newest 50 copies. Sessions of different platforms can therefore share a folder.
     /// Each copy is a complete competition file: pass its path to
     /// [`open`](Self::open) to use it.
     ///
-    /// # Errors
-    ///
-    /// Returns an error of kind [`NotFound`](io::ErrorKind::NotFound) if `folder`
-    /// does not exist, or another [`io::Error`] if it cannot be read or written.
-    ///
-    /// The competition file does not change and the session stays open, so you can
-    /// call this method again.
+    /// The competition file does not store this choice, so make it again each time you
+    /// open the meet.
     ///
     /// # Examples
     ///
     /// ```no_run
     /// use osm_session::Session;
     ///
-    /// let session = Session::open("lyon.json")?;
-    /// session.copy_to("/mnt/backups")?;
+    /// let mut session = Session::open("lyon.json")?;
+    /// session.set_second_folder(Some("/mnt/backups".into()));
+    ///
+    /// // Run the meet, then copy the latest results before closing it.
+    /// session.copy_to_second_folder()?;
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn copy_to(&self, folder: impl AsRef<Path>) -> io::Result<()> {
-        backup::copy_to(folder.as_ref(), &self.path, &self.file, now())
+    pub fn set_second_folder(&mut self, folder: Option<PathBuf>) {
+        self.second_folder = folder.map(SecondFolder::new);
+    }
+
+    /// Copies the last saved meet to the second folder, and waits for the copy.
+    ///
+    /// Call it before you drop the session: the last backup can be a few minutes older
+    /// than the meet. Does nothing if there is no second folder.
+    ///
+    /// This method blocks until the copy is written to the disk. If a copy is already
+    /// running in the background, it waits for that one first.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error of kind [`NotFound`](io::ErrorKind::NotFound) if the second
+    /// folder does not exist, or another [`io::Error`] if it cannot be read or written.
+    ///
+    /// The competition file does not change and the session stays open, so you can
+    /// call this method again.
+    pub fn copy_to_second_folder(&mut self) -> io::Result<()> {
+        self.second_folder
+            .as_mut()
+            .map_or(Ok(()), |folder| folder.copy(&self.path, &self.file, now()))
+    }
+
+    /// Returns why the last copy to the second folder failed, or `None` if it
+    /// succeeded.
+    ///
+    /// Copies run in the background, so a failure appears here some time after the
+    /// save that started the copy. Returns an error of kind
+    /// [`ResourceBusy`](io::ErrorKind::ResourceBusy) if a copy was still running when
+    /// the next one was due.
+    pub fn second_folder_error(&mut self) -> Option<&io::Error> {
+        self.second_folder.as_mut()?.error()
     }
 
     /// Returns why the last backup failed, or `None` if it succeeded.

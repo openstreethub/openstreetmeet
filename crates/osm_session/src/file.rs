@@ -49,7 +49,7 @@ pub enum SessionError {
     Io(#[from] io::Error),
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CompetitionFile {
     schema_version: u32,

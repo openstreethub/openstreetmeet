@@ -9,6 +9,7 @@ mod backup;
 mod file;
 mod lock;
 mod merge;
+mod second_folder;
 mod session;
 
 pub use backup::Backup;
