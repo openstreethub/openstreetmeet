@@ -9,7 +9,7 @@ from the back of the room.
 ## What Changes
 
 - A second window shows the audience view on a projector or TV plugged into the
-  laptop. It needs no network.
+  computer. It needs no network.
 - It shows the current lifter, the next lifters, the result of the attempt and
   the provisional standings. A result stays 5 seconds, which the organizer can
   change.

@@ -2,8 +2,8 @@
 
 ## Purpose
 
-Lets the officials continue the meet on paper when the laptop fails, and post the
-results in the venue.
+Lets the officials continue the meet on paper when the computer fails, and post
+the results in the venue.
 
 ## ADDED Requirements
 

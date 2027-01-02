@@ -124,5 +124,5 @@ and stay available to send later.
 
 #### Scenario: No mail program
 
-- **WHEN** the laptop has no mail program
+- **WHEN** the computer has no mail program
 - **THEN** the app shows the address and where the zip is

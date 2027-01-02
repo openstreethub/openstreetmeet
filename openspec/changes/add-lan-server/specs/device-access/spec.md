@@ -9,13 +9,13 @@ on the network sees private data.
 
 ### Requirement: One role per device
 
-A device SHALL join with one role: display, speaker, loader or warm-up. The laptop
+A device SHALL join with one role: display, speaker, loader or warm-up. The app
 SHALL refuse any request its role does not allow, whatever page the device shows.
 
 #### Scenario: Display sends a judgment
 
 - **WHEN** a device with the display role sends a judgment
-- **THEN** the laptop refuses it and the log does not change
+- **THEN** the app refuses it and the log does not change
 
 ### Requirement: Join codes
 
@@ -51,7 +51,7 @@ speaker, loader, display and warm-up roles SHALL be read-only.
 
 ### Requirement: Guessing codes
 
-The laptop SHALL block a device for one minute after 5 wrong codes, and SHALL tell
+The app SHALL block a device for one minute after 5 wrong codes, and SHALL tell
 the table. After 20 wrong codes from all devices together, it SHALL replace every
 code shown. Devices that already joined SHALL stay connected.
 
@@ -76,16 +76,16 @@ once and SHALL need a new code.
 - **WHEN** the table removes the speaker's phone
 - **THEN** the phone shows no more data and cannot reconnect by itself
 
-### Requirement: Private data stays on the laptop
+### Requirement: Private data stays on the computer
 
-The laptop SHALL never send dates of birth, the event history or the competition
+The app SHALL never send dates of birth, the event history or the competition
 file to a device. The keys that let devices reconnect SHALL not be stored in the
 competition file.
 
 #### Scenario: File shared after the meet
 
 - **WHEN** the competition file is copied to another person
-- **THEN** it holds nothing that gives access to the laptop
+- **THEN** it holds nothing that gives access to the app
 
 ### Requirement: Network protection warning
 

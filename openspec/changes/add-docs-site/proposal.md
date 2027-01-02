@@ -16,7 +16,7 @@ exporting results, and that they can still read in a venue with no internet.
   4. Weigh-in, openers and flights
   5. Run the scoring table, with passes, withdrawals and disqualifications
   6. Fix a mistake: corrections, retakes, appeals and jury overrides
-  7. Run two platforms, one laptop each, and merge their files
+  7. Run two platforms, one computer each, and merge their files
   8. Backups, the second backup folder, and how to recover after a crash
   9. Results and export to OpenStreetlifting, with guests and athletes who refuse
      publication

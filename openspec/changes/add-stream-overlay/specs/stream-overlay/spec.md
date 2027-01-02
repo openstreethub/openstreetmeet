@@ -61,10 +61,10 @@ whatever the color, and good lift and no lift SHALL keep their own look.
 ### Requirement: Clean on stream
 
 The overlay SHALL never show an error, a refusal or private data. When it loses
-the laptop, it SHALL hide its parts after 10 seconds and show them again once
+the computer, it SHALL hide its parts after 10 seconds and show them again once
 reconnected.
 
 #### Scenario: Network cut
 
-- **WHEN** the overlay loses the laptop for a minute
+- **WHEN** the overlay loses the computer for a minute
 - **THEN** the stream shows the video alone, then the current attempt once back

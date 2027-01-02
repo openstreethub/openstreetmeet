@@ -2,7 +2,7 @@
 
 ## Why
 
-Volunteers discover the app on the day of the meet, and a broken laptop leaves
+Volunteers discover the app on the day of the meet, and a broken computer leaves
 them with nothing. They need a way to practice before, and paper to fall back on.
 
 ## What Changes

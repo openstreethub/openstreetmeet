@@ -45,12 +45,12 @@ the file's checksum.
 ### Requirement: Recovery help
 
 The guide SHALL explain how to continue a meet after a crash, a power cut or the
-loss of the laptop. The page SHALL be linked from the guide's home page.
+loss of the computer. The page SHALL be linked from the guide's home page.
 
-#### Scenario: Laptop lost during the meet
+#### Scenario: Computer lost during the meet
 
-- **WHEN** the laptop stops working and a copy of the competition file exists
-- **THEN** the page gives the steps to continue the meet on another laptop
+- **WHEN** the computer stops working and a copy of the competition file exists
+- **THEN** the page gives the steps to continue the meet on another computer
 
 ### Requirement: Publication help
 
