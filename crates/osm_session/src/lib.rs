@@ -1,0 +1,12 @@
+//! The open meet and its competition file.
+//!
+//! A [`Session`] holds a [`Meet`](osm_domain::Meet) and saves it to one JSON file.
+//! See [`osm_domain`] for the domain logic.
+//!
+//! When you change what the file contains, increase `SCHEMA_VERSION` in `file.rs`.
+
+mod file;
+mod session;
+
+pub use file::{MeetId, SessionError};
+pub use session::Session;

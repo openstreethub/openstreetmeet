@@ -1,0 +1,174 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use osm_domain::{Meet, PlatformNumber, ShortText};
+use osm_session::{Session, SessionError};
+use serde_json::{Value, json};
+use tempfile::TempDir;
+
+const PLATFORM: PlatformNumber = PlatformNumber::new(2).unwrap();
+
+/// Returns the example meet of `osm_domain`, with one event of each kind.
+fn meet() -> Meet {
+    serde_json::from_str(include_str!("../../osm_domain/tests/fixtures/meet.json")).unwrap()
+}
+
+fn renamed(name: &str) -> Meet {
+    let mut meet = meet();
+    meet.details.name = ShortText::new(name).unwrap();
+    meet
+}
+
+fn meet_path(folder: &TempDir) -> PathBuf {
+    folder.path().join("lyon.json")
+}
+
+/// Creates a competition file, then edits its JSON.
+fn edited_file(path: &Path, edit: impl FnOnce(&mut Value)) -> Vec<u8> {
+    Session::create(path, PLATFORM, meet()).unwrap();
+    let mut json = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    edit(&mut json);
+    let bytes = serde_json::to_vec(&json).unwrap();
+    fs::write(path, &bytes).unwrap();
+    bytes
+}
+
+#[test]
+fn opens_the_meet_it_created() {
+    let folder = TempDir::new().unwrap();
+    let created = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    let opened = Session::open(meet_path(&folder)).unwrap();
+
+    assert_eq!(opened.meet(), &meet());
+    assert_eq!(opened.meet_id(), created.meet_id());
+    assert_eq!(opened.platform(), PLATFORM);
+}
+
+#[test]
+fn writes_the_versions_next_to_the_meet() {
+    let folder = TempDir::new().unwrap();
+    let session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+
+    let json: Value = serde_json::from_slice(&fs::read(meet_path(&folder)).unwrap()).unwrap();
+    assert_eq!(
+        json,
+        json!({
+            "schema_version": 1,
+            "app_version": env!("CARGO_PKG_VERSION"),
+            "meet_id": session.meet_id().to_string(),
+            "platform": 2,
+            "meet": meet(),
+        })
+    );
+}
+
+#[test]
+fn gives_each_meet_its_own_id() {
+    let folder = TempDir::new().unwrap();
+    let [first, second] = ["lyon.json", "paris.json"]
+        .map(|name| Session::create(folder.path().join(name), PLATFORM, meet()).unwrap());
+    assert_ne!(first.meet_id(), second.meet_id());
+}
+
+#[test]
+fn refuses_to_create_over_an_existing_file() {
+    let folder = TempDir::new().unwrap();
+    fs::write(meet_path(&folder), "something else").unwrap();
+
+    let result = Session::create(meet_path(&folder), PLATFORM, meet());
+
+    assert!(matches!(result, Err(SessionError::AlreadyExists)));
+    assert_eq!(fs::read(meet_path(&folder)).unwrap(), b"something else");
+}
+
+#[test]
+fn saves_changes_to_the_file() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    session.save(renamed("Open de Paris")).unwrap();
+
+    assert_eq!(session.meet(), &renamed("Open de Paris"));
+    let opened = Session::open(meet_path(&folder)).unwrap();
+    assert_eq!(opened.meet(), session.meet());
+    assert_eq!(opened.meet_id(), session.meet_id());
+    assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn keeps_the_last_saved_meet_when_saving_fails() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    fs::create_dir(folder.path().join("lyon.json.tmp")).unwrap();
+
+    let result = session.save(renamed("Open de Paris"));
+
+    assert!(matches!(result, Err(SessionError::Io(_))));
+    assert_eq!(session.meet(), &meet());
+    let opened = Session::open(meet_path(&folder)).unwrap();
+    assert_eq!(opened.meet(), &meet());
+}
+
+#[test]
+fn leaves_no_file_when_creating_fails() {
+    let folder = TempDir::new().unwrap();
+    fs::create_dir(folder.path().join("lyon.json.tmp")).unwrap();
+
+    let result = Session::create(meet_path(&folder), PLATFORM, meet());
+
+    assert!(matches!(result, Err(SessionError::Io(_))));
+    assert!(!meet_path(&folder).exists());
+}
+
+#[test]
+fn refuses_a_file_from_a_newer_app() {
+    let folder = TempDir::new().unwrap();
+    let bytes = edited_file(&meet_path(&folder), |json| {
+        json["schema_version"] = json!(2);
+        json["app_version"] = json!("99.5.0");
+        json["added_later"] = json!(true);
+    });
+
+    let error = Session::open(meet_path(&folder)).unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "this file needs OpenStreetmeet 99.5.0 or newer"
+    );
+    assert_eq!(fs::read(meet_path(&folder)).unwrap(), bytes);
+}
+
+#[test]
+fn refuses_a_file_with_an_unknown_field() {
+    for field in ["/added_later", "/meet/rules/added_later"] {
+        let folder = TempDir::new().unwrap();
+        let (parent, name) = field.rsplit_once('/').unwrap();
+        let bytes = edited_file(&meet_path(&folder), |json| {
+            json.pointer_mut(parent).unwrap()[name] = json!(true);
+        });
+
+        let result = Session::open(meet_path(&folder));
+
+        assert!(matches!(result, Err(SessionError::Invalid(_))), "{field}");
+        assert_eq!(fs::read(meet_path(&folder)).unwrap(), bytes);
+    }
+}
+
+#[test]
+fn refuses_a_file_that_is_not_a_competition() {
+    let folder = TempDir::new().unwrap();
+    for content in ["", "not JSON", "{}", r#"{ "schema_version": 0 }"#] {
+        fs::write(meet_path(&folder), content).unwrap();
+        let result = Session::open(meet_path(&folder));
+        assert!(
+            matches!(result, Err(SessionError::Invalid(_))),
+            "{content:?}"
+        );
+    }
+}
+
+#[test]
+fn reports_a_missing_file() {
+    let folder = TempDir::new().unwrap();
+    let result = Session::open(meet_path(&folder));
+    assert!(matches!(result, Err(SessionError::Io(_))));
+}
