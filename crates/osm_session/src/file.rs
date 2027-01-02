@@ -32,7 +32,7 @@ pub enum SessionError {
     /// There is already a file at this path.
     #[error("there is already a file at this path")]
     AlreadyExists,
-    /// The file is already open, in this app or in another one.
+    /// Another session has the file open.
     #[error("this file is already open")]
     AlreadyOpen,
     /// A newer version of the app wrote the file.
