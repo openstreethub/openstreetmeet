@@ -92,6 +92,12 @@ impl Meet {
             .map_or(&self.initial_rules, |(_, rules)| rules)
     }
 
+    /// Returns the rules the meet starts with, before any recorded change.
+    #[must_use]
+    pub const fn initial_rules(&self) -> &Rules {
+        &self.initial_rules
+    }
+
     /// Replaces the rules of a meet that has not started.
     ///
     /// To change the rules after the start, record an

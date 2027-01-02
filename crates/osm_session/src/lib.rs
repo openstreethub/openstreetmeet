@@ -7,8 +7,10 @@
 
 mod backup;
 mod file;
+mod merge;
 mod session;
 
 pub use backup::Backup;
 pub use file::{MeetId, SessionError};
+pub use merge::{Merge, MergeError};
 pub use session::Session;

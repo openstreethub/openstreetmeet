@@ -7,6 +7,7 @@ use osm_domain::{Event, EventKind, Meet, PlatformNumber};
 
 use crate::backup::{self, Backup};
 use crate::file::{self, CompetitionFile, MeetId, SessionError};
+use crate::merge::{self, Merge, MergeError};
 
 /// A meet opened from its competition file.
 #[derive(Debug)]
@@ -109,6 +110,35 @@ impl Session {
     /// then keeps its platform.
     pub fn set_platform(&mut self, platform: PlatformNumber) -> Result<(), SessionError> {
         self.write(platform, self.meet().clone())
+    }
+
+    /// Prepares to merge another platform's file into this one.
+    ///
+    /// Changes nothing until you call [`apply_merge`](Self::apply_merge). The merged
+    /// meet has the athletes and events of both files, and keeps the details and
+    /// the plates of this one.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the other file cannot be opened, or if the files cannot
+    /// be merged. See [`MergeError`] for the reasons.
+    pub fn prepare_merge(&self, path: impl AsRef<Path>) -> Result<Merge, MergeError> {
+        merge::prepare(&self.file, &file::read(path.as_ref())?)
+    }
+
+    /// Replaces the meet with the merged one and saves it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MergeError::MeetChanged`] if the meet changed since the merge was
+    /// prepared, or [`MergeError::File`] if the file cannot be written. The session
+    /// then keeps its meet.
+    pub fn apply_merge(&mut self, merge: Merge) -> Result<(), MergeError> {
+        if merge.before != *self.meet() {
+            return Err(MergeError::MeetChanged);
+        }
+        self.save(merge.merged)?;
+        Ok(())
     }
 
     fn write(&mut self, platform: PlatformNumber, meet: Meet) -> Result<(), SessionError> {

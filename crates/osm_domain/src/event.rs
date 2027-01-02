@@ -156,6 +156,20 @@ pub enum EventKind {
     },
 }
 
+impl EventKind {
+    /// Returns the id of the entry that the event is about.
+    ///
+    /// Returns `None` for [`EventKind::RulesChanged`], which is about the whole meet.
+    #[must_use]
+    pub const fn entry_id(&self) -> Option<EntryId> {
+        match self {
+            Self::Attempt { id, .. } => Some(id.entry),
+            Self::Entry { id, .. } => Some(*id),
+            Self::RulesChanged { .. } => None,
+        }
+    }
+}
+
 /// What happened to an attempt.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
