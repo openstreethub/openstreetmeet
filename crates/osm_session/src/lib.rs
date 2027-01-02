@@ -12,5 +12,5 @@ mod session;
 
 pub use backup::Backup;
 pub use file::{MeetId, SessionError};
-pub use merge::{Difference, Merge, MergeError};
+pub use merge::{EntryConflict, Merge, MergeError};
 pub use session::Session;
