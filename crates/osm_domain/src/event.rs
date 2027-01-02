@@ -160,7 +160,9 @@ pub enum EventKind {
 }
 
 impl EventKind {
-    /// Returns the athlete's entry, or `None` if the event is about the whole meet.
+    /// Returns the id of the athlete concerned by the event.
+    ///
+    /// Returns `None` for [`EventKind::RulesChanged`], which concerns every athlete.
     #[must_use]
     pub const fn entry(&self) -> Option<EntryId> {
         match self {
