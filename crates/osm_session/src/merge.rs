@@ -13,24 +13,24 @@ use crate::file::{CompetitionFile, SessionError};
 pub struct Merge {
     pub(crate) before: Meet,
     pub(crate) merged: Meet,
-    differences: Vec<Difference>,
+    conflicts: Vec<EntryConflict>,
 }
 
 impl Merge {
-    /// Returns the entries that differ between the files.
+    /// Returns the conflicts between the entries of the two files.
     ///
     /// Show them to the user before you apply the merge.
     #[must_use]
-    pub fn differences(&self) -> &[Difference] {
-        &self.differences
+    pub fn conflicts(&self) -> &[EntryConflict] {
+        &self.conflicts
     }
 }
 
-/// An entry that differs between two files.
+/// An entry with different data in each of the merged files.
 ///
-/// The merge keeps the version of the platform the athlete lifts on.
+/// The merge keeps the entry from the platform the athlete lifts on.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Difference {
+pub struct EntryConflict {
     pub kept: Entry,
     pub discarded: Entry,
 }
@@ -90,7 +90,7 @@ pub fn prepare(ours: &CompetitionFile, theirs: &CompetitionFile) -> Result<Merge
         return Err(MergeError::DifferentRules);
     }
 
-    let (entries, differences) = merge_entries(ours, theirs)?;
+    let (entries, conflicts) = merge_entries(ours, theirs)?;
     let (ours, theirs) = (&ours.meet, &theirs.meet);
     let events = merge_events(ours.events(), theirs.events(), &entries)?;
     let mut merged = Meet::new(
@@ -105,45 +105,47 @@ pub fn prepare(ours: &CompetitionFile, theirs: &CompetitionFile) -> Result<Merge
     Ok(Merge {
         before: ours.clone(),
         merged,
-        differences,
+        conflicts,
     })
 }
 
-/// Returns the entries of both files, with the differences between them.
+/// Returns the entries of both files, with the conflicts between them.
 fn merge_entries(
     ours: &CompetitionFile,
     theirs: &CompetitionFile,
-) -> Result<(Vec<Entry>, Vec<Difference>), MergeError> {
+) -> Result<(Vec<Entry>, Vec<EntryConflict>), MergeError> {
     let mut entries = ours.meet.entries.clone();
-    let mut differences = Vec::new();
+    let mut conflicts = Vec::new();
     let (mut moved, mut unknown) = (Vec::new(), Vec::new());
-    for their_entry in &theirs.meet.entries {
+    for mut their_entry in theirs.meet.entries.iter().cloned() {
         let Some(entry) = entries.iter_mut().find(|entry| entry.id == their_entry.id) else {
-            entries.push(their_entry.clone());
+            entries.push(their_entry);
             continue;
         };
-        if entry == their_entry {
+        entry.bodyweight = entry.bodyweight.or(their_entry.bodyweight);
+        their_entry.bodyweight = their_entry.bodyweight.or(entry.bodyweight);
+        if *entry == their_entry {
             continue;
         }
         if entry.name != their_entry.name && entry.date_of_birth != their_entry.date_of_birth {
             return Err(MergeError::DifferentAthletes {
                 ours: entry.name.clone(),
-                theirs: their_entry.name.clone(),
+                theirs: their_entry.name,
             });
         }
 
         let lifts_on = platform(entry);
-        if lifts_on != platform(their_entry) {
+        if lifts_on != platform(&their_entry) {
             moved.push(entry.name.clone());
         } else if lifts_on == Some(ours.platform) {
-            differences.push(Difference {
+            conflicts.push(EntryConflict {
                 kept: entry.clone(),
-                discarded: their_entry.clone(),
+                discarded: their_entry,
             });
         } else if lifts_on == Some(theirs.platform) {
             let discarded = mem::replace(entry, their_entry.clone());
-            differences.push(Difference {
-                kept: their_entry.clone(),
+            conflicts.push(EntryConflict {
+                kept: their_entry,
                 discarded,
             });
         } else {
@@ -157,7 +159,7 @@ fn merge_entries(
     if !unknown.is_empty() {
         return Err(MergeError::OtherPlatform(unknown));
     }
-    Ok((entries, differences))
+    Ok((entries, conflicts))
 }
 
 fn platform(entry: &Entry) -> Option<PlatformNumber> {

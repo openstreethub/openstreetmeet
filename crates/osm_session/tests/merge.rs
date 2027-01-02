@@ -5,7 +5,7 @@ use osm_domain::{
     AttemptAction, AttemptId, Bodyweight, Declaration, Entry, EntryId, EventKind, Flight, Judgment,
     Lift, Mass, Meet, Override, PlatformNumber, ShortText,
 };
-use osm_session::{Difference, MergeError, Session, SessionError};
+use osm_session::{EntryConflict, MergeError, Session, SessionError};
 use tempfile::TempDir;
 
 const FIRST: PlatformNumber = PlatformNumber::new(1).unwrap();
@@ -318,13 +318,13 @@ fn keeps_the_entry_of_the_platform_the_athlete_lifts_on() {
         .prepare_merge(platforms.second.path())
         .unwrap();
     assert_eq!(
-        merge.differences(),
+        merge.conflicts(),
         [
-            Difference {
+            EntryConflict {
                 kept: camille[0].clone(),
                 discarded: alex[0].clone(),
             },
-            Difference {
+            EntryConflict {
                 kept: alex[1].clone(),
                 discarded: camille[1].clone(),
             },
@@ -337,13 +337,45 @@ fn keeps_the_entry_of_the_platform_the_athlete_lifts_on() {
 }
 
 #[test]
-fn lists_no_difference_between_identical_entries() {
+fn keeps_a_bodyweight_recorded_in_one_file() {
+    let flights: [fn(Flight) -> Option<Flight>; 2] = [Some, |_| None];
+    for flight in flights {
+        for weighed_in_first in [true, false] {
+            let mut platforms = Platforms::new();
+            for (session, weighed) in [
+                (&mut platforms.first, weighed_in_first),
+                (&mut platforms.second, !weighed_in_first),
+            ] {
+                edit_entry(session, ALEX, |entry| {
+                    entry.flight = entry.flight.and_then(flight);
+                    entry.bodyweight = None;
+                    if weighed {
+                        weigh(entry, 72_400);
+                    }
+                });
+            }
+
+            let merge = platforms
+                .first
+                .prepare_merge(platforms.second.path())
+                .unwrap();
+            assert_eq!(merge.conflicts(), []);
+            platforms.first.apply_merge(merge).unwrap();
+
+            let bodyweight = platforms.first.meet().entries[1].bodyweight.unwrap();
+            assert_eq!(bodyweight.get(), Mass::from_grams(72_400));
+        }
+    }
+}
+
+#[test]
+fn lists_no_conflict_between_identical_entries() {
     let platforms = Platforms::new();
     let merge = platforms
         .first
         .prepare_merge(platforms.second.path())
         .unwrap();
-    assert_eq!(merge.differences(), []);
+    assert_eq!(merge.conflicts(), []);
 }
 
 #[test]
