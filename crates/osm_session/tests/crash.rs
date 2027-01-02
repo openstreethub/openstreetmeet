@@ -3,12 +3,12 @@
 use std::env;
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, ChildStderr, Command, Stdio};
 use std::thread;
 use std::time::Duration;
 
 use osm_domain::{EntryAction, EntryId, EventKind, Meet, PlatformNumber};
-use osm_session::Session;
+use osm_session::{Session, SessionError};
 use tempfile::TempDir;
 
 const FILE_VARIABLE: &str = "OSM_SESSION_CRASH_FILE";
@@ -18,9 +18,7 @@ const ROUNDS: u64 = 30;
 fn keeps_every_confirmed_event_when_killed() {
     let folder = TempDir::new().unwrap();
     let path = folder.path().join("lyon.json");
-    let meet: Meet =
-        serde_json::from_str(include_str!("../../osm_domain/tests/fixtures/meet.json")).unwrap();
-    Session::create(&path, PlatformNumber::new(1).unwrap(), meet).unwrap();
+    create(&path);
 
     for round in 0..ROUNDS {
         let confirmed = record_then_kill(&path, Duration::from_micros(round * 700));
@@ -32,9 +30,30 @@ fn keeps_every_confirmed_event_when_killed() {
     }
 }
 
-/// Runs [`records_until_killed`] in another process and returns the number of
-/// events it confirmed.
-fn record_then_kill(path: &Path, delay: Duration) -> usize {
+#[test]
+fn refuses_a_file_open_in_another_process() {
+    let folder = TempDir::new().unwrap();
+    let path = folder.path().join("lyon.json");
+    create(&path);
+
+    let (mut program, mut output) = start_recording(&path);
+    output.read_line(&mut String::new()).unwrap();
+    let result = Session::open(&path);
+    program.kill().unwrap();
+    program.wait().unwrap();
+
+    assert!(matches!(result, Err(SessionError::AlreadyOpen)));
+    Session::open(&path).unwrap();
+}
+
+fn create(path: &Path) {
+    let meet: Meet =
+        serde_json::from_str(include_str!("../../osm_domain/tests/fixtures/meet.json")).unwrap();
+    Session::create(path, PlatformNumber::new(1).unwrap(), meet).unwrap();
+}
+
+/// Runs [`records_until_killed`] in another process.
+fn start_recording(path: &Path) -> (Child, BufReader<ChildStderr>) {
     let mut program = Command::new(env::current_exe().unwrap())
         .args([
             "--exact",
@@ -47,8 +66,13 @@ fn record_then_kill(path: &Path, delay: Duration) -> usize {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let mut output = BufReader::new(program.stderr.take().unwrap());
+    let output = BufReader::new(program.stderr.take().unwrap());
+    (program, output)
+}
 
+/// Returns the number of events the other process confirmed.
+fn record_then_kill(path: &Path, delay: Duration) -> usize {
+    let (mut program, mut output) = start_recording(path);
     let mut confirmations = String::new();
     output.read_line(&mut confirmations).unwrap();
     thread::sleep(delay);
@@ -61,7 +85,7 @@ fn record_then_kill(path: &Path, delay: Duration) -> usize {
 }
 
 #[test]
-#[ignore = "run by keeps_every_confirmed_event_when_killed"]
+#[ignore = "run by the other tests in another process"]
 fn records_until_killed() {
     let Some(path) = env::var_os(FILE_VARIABLE) else {
         return;

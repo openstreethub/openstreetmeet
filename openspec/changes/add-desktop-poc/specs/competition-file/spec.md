@@ -109,6 +109,17 @@ already open, and change nothing. A crash SHALL not leave the file blocked.
   again
 - **THEN** the second window still refuses it
 
+#### Scenario: File opened through a link
+
+- **WHEN** a meet is open and the user opens a symbolic link to its file
+- **THEN** the second window refuses it
+
+#### Scenario: Backup restored while the meet is open
+
+- **WHEN** a meet is open and the user restores one of its backups in a second
+  window
+- **THEN** the restore is refused, and the file does not change
+
 #### Scenario: Reopen after a crash
 
 - **WHEN** the app crashes with a meet open and is started again

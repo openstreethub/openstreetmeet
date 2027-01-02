@@ -7,6 +7,7 @@
 
 mod backup;
 mod file;
+mod lock;
 mod merge;
 mod session;
 

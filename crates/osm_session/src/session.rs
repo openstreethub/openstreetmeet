@@ -1,3 +1,4 @@
+use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -7,14 +8,19 @@ use osm_domain::{Event, EventKind, Meet, PlatformNumber};
 
 use crate::backup::{self, Backup};
 use crate::file::{self, CompetitionFile, MeetId, SessionError};
+use crate::lock;
 use crate::merge::{self, Merge, MergeError};
 
 /// A meet opened from its competition file.
+///
+/// The file stays locked until the session is dropped, so no other session can
+/// open it.
 #[derive(Debug)]
 pub struct Session {
     path: PathBuf,
     file: CompetitionFile,
     backup_error: Option<io::Error>,
+    _lock: File,
 }
 
 impl Session {
@@ -25,19 +31,22 @@ impl Session {
     /// # Errors
     ///
     /// Returns [`SessionError::AlreadyExists`] if there is already a file at
-    /// `path`, or [`SessionError::Io`] if the file cannot be written.
+    /// `path`, [`SessionError::AlreadyOpen`] if that file is open, or
+    /// [`SessionError::Io`] if the file cannot be written or locked.
     pub fn create(
         path: impl Into<PathBuf>,
         platform: PlatformNumber,
         meet: Meet,
     ) -> Result<Self, SessionError> {
         let path = path.into();
+        let lock = lock::acquire(&path)?;
         let file = CompetitionFile::new(MeetId::random(), platform, meet);
         file::create(&path, &file)?;
         Ok(Self {
             path,
             file,
             backup_error: None,
+            _lock: lock,
         })
     }
 
@@ -45,16 +54,21 @@ impl Session {
     ///
     /// # Errors
     ///
-    /// Returns [`SessionError::TooNew`] if a newer version of the app wrote the
-    /// file, [`SessionError::Invalid`] if it is not a competition file, or
-    /// [`SessionError::Io`] if it cannot be read.
+    /// Returns [`SessionError::AlreadyOpen`] if another session has the file open,
+    /// [`SessionError::TooNew`] if a newer version of the app wrote it,
+    /// [`SessionError::Invalid`] if it is not a competition file, or
+    /// [`SessionError::Io`] if it cannot be read or locked.
     pub fn open(path: impl Into<PathBuf>) -> Result<Self, SessionError> {
-        let path = path.into();
+        let path = lock::follow_link(path.into())?;
+        // Fail before `acquire` creates a lock file for a missing file.
+        fs::metadata(&path)?;
+        let lock = lock::acquire(&path)?;
         let file = file::read(&path)?;
         Ok(Self {
             path,
             file,
             backup_error: None,
+            _lock: lock,
         })
     }
 
@@ -64,7 +78,7 @@ impl Session {
     ///
     /// Returns an error if the backup folder cannot be read.
     pub fn backups(path: impl AsRef<Path>) -> io::Result<Vec<Backup>> {
-        backup::list(path.as_ref())
+        backup::list(&lock::follow_link(path.as_ref().to_owned())?)
     }
 
     /// Replaces a competition file with one of its backups, and opens it.
@@ -73,16 +87,20 @@ impl Session {
     ///
     /// # Errors
     ///
-    /// Returns the same errors as [`open`](Self::open) if the backup cannot be
-    /// opened, [`SessionError::AlreadyExists`] if there is already a file where
-    /// the replaced one would go, or [`SessionError::Io`] if a file cannot be
-    /// written. The competition file then stays in place.
+    /// Returns [`SessionError::AlreadyOpen`] if the competition file is open, the
+    /// same errors as [`open`](Self::open) if the backup cannot be opened,
+    /// [`SessionError::AlreadyExists`] if there is already a file where the
+    /// replaced one would go, or [`SessionError::Io`] if a file cannot be written.
+    /// The competition file then stays in place.
     pub fn restore(backup: &Backup) -> Result<Self, SessionError> {
+        let path = backup.competition().to_owned();
+        let lock = lock::acquire(&path)?;
         let file = backup::restore(backup, now())?;
         Ok(Self {
-            path: backup.competition().to_owned(),
+            path,
             file,
             backup_error: None,
+            _lock: lock,
         })
     }
 
@@ -194,6 +212,9 @@ impl Session {
     }
 
     /// Returns the path of the competition file.
+    ///
+    /// If the session was opened through a symbolic link, this is the file the link
+    /// points to.
     #[must_use]
     pub fn path(&self) -> &Path {
         &self.path

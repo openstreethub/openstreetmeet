@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use osm_domain::{EntryAction, EntryId, EventId, EventKind, Meet, PlatformNumber, ShortText};
-use osm_session::{Backup, Session, SessionError};
+use osm_session::{Backup, MeetId, Session, SessionError};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -34,6 +34,13 @@ fn meet_path(folder: &TempDir) -> PathBuf {
     folder.path().join("lyon.json")
 }
 
+/// Closes a session, then opens its file again.
+fn reopen(session: Session) -> Session {
+    let path = session.path().to_owned();
+    drop(session);
+    Session::open(path).unwrap()
+}
+
 /// Creates a competition file, then edits its JSON.
 fn edited_file(path: &Path, edit: impl FnOnce(&mut Value)) -> Vec<u8> {
     Session::create(path, PLATFORM, meet()).unwrap();
@@ -48,10 +55,11 @@ fn edited_file(path: &Path, edit: impl FnOnce(&mut Value)) -> Vec<u8> {
 fn opens_the_meet_it_created() {
     let folder = TempDir::new().unwrap();
     let created = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
-    let opened = Session::open(meet_path(&folder)).unwrap();
+    let meet_id = created.meet_id();
+    let opened = reopen(created);
 
     assert_eq!(opened.meet(), &meet());
-    assert_eq!(opened.meet_id(), created.meet_id());
+    assert_eq!(opened.meet_id(), meet_id);
     assert_eq!(opened.platform(), PLATFORM);
 }
 
@@ -99,9 +107,10 @@ fn saves_changes_to_the_file() {
     session.save(renamed("Open de Paris")).unwrap();
 
     assert_eq!(session.meet(), &renamed("Open de Paris"));
-    let opened = Session::open(meet_path(&folder)).unwrap();
-    assert_eq!(opened.meet(), session.meet());
-    assert_eq!(opened.meet_id(), session.meet_id());
+    let meet_id = session.meet_id();
+    let opened = reopen(session);
+    assert_eq!(opened.meet(), &renamed("Open de Paris"));
+    assert_eq!(opened.meet_id(), meet_id);
     assert!(!folder.path().join("lyon.json.tmp").exists());
 }
 
@@ -115,8 +124,7 @@ fn keeps_the_last_saved_meet_when_saving_fails() {
 
     assert!(matches!(result, Err(SessionError::Io(_))));
     assert_eq!(session.meet(), &meet());
-    let opened = Session::open(meet_path(&folder)).unwrap();
-    assert_eq!(opened.meet(), &meet());
+    assert_eq!(reopen(session).meet(), &meet());
 }
 
 #[test]
@@ -130,7 +138,7 @@ fn records_events_with_the_platform_of_the_session() {
     session.record(WITHDRAWAL).unwrap();
     let after = now_ms();
 
-    let opened = Session::open(meet_path(&folder)).unwrap();
+    let opened = reopen(session);
     let recorded = &opened.meet().events()[meet().events().len()..];
     assert_eq!(
         recorded.iter().map(|event| event.id).collect::<Vec<_>>(),
@@ -158,7 +166,7 @@ fn changes_the_platform_of_a_copied_file() {
     assert_eq!(second.meet(), first.meet());
     second.record(WITHDRAWAL).unwrap();
 
-    let opened = Session::open(&copy).unwrap();
+    let opened = reopen(second);
     assert_eq!(opened.platform(), other_platform);
     assert_eq!(opened.meet_id(), first.meet_id());
     let (last, earlier) = opened.meet().events().split_last().unwrap();
@@ -214,8 +222,9 @@ fn keeps_the_event_when_the_backup_fails() {
 
     session.record(WITHDRAWAL).unwrap();
     assert!(session.backup_error().is_some());
-    let opened = Session::open(meet_path(&folder)).unwrap();
-    assert_eq!(opened.meet(), session.meet());
+    let recorded = session.meet().clone();
+    let mut session = reopen(session);
+    assert_eq!(session.meet(), &recorded);
 
     fs::remove_file(&backups).unwrap();
     session.record(WITHDRAWAL).unwrap();
@@ -285,14 +294,83 @@ fn reports_a_missing_file() {
     let folder = TempDir::new().unwrap();
     let result = Session::open(meet_path(&folder));
     assert!(matches!(result, Err(SessionError::Io(_))));
+    assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn refuses_a_file_that_is_already_open() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    let error = Session::open(meet_path(&folder)).unwrap_err();
+    assert_eq!(error.to_string(), "this file is already open");
+
+    session.record(WITHDRAWAL).unwrap();
+    let result = Session::open(meet_path(&folder));
+    assert!(matches!(result, Err(SessionError::AlreadyOpen)));
+
+    let recorded = session.meet().clone();
+    assert_eq!(reopen(session).meet(), &recorded);
+}
+
+#[test]
+fn refuses_to_restore_a_file_that_is_open() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+
+    let backups = Session::backups(meet_path(&folder)).unwrap();
+    let result = Session::restore(&backups[0]);
+
+    assert!(matches!(result, Err(SessionError::AlreadyOpen)));
+    assert_eq!(replaced_files(&folder), Vec::<PathBuf>::new());
+    let recorded = session.meet().clone();
+    assert_eq!(reopen(session).meet(), &recorded);
+}
+
+#[test]
+fn locks_a_restored_file() {
+    let folder = TempDir::new().unwrap();
+    damaged_file(&folder);
+    let backups = Session::backups(meet_path(&folder)).unwrap();
+    let _restored = Session::restore(&backups[0]).unwrap();
+    let result = Session::open(meet_path(&folder));
+    assert!(matches!(result, Err(SessionError::AlreadyOpen)));
+}
+
+#[cfg(unix)]
+#[test]
+fn opens_the_file_behind_a_link() {
+    let folder = TempDir::new().unwrap();
+    let elsewhere = TempDir::new().unwrap();
+    let link = elsewhere.path().join("link.json");
+    Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    std::os::unix::fs::symlink(meet_path(&folder), &link).unwrap();
+
+    let mut session = Session::open(&link).unwrap();
+    session.save(renamed("Open de Paris")).unwrap();
+    let result = Session::open(meet_path(&folder));
+    assert!(matches!(result, Err(SessionError::AlreadyOpen)));
+    drop(session);
+
+    assert!(link.is_symlink());
+    let opened = Session::open(meet_path(&folder)).unwrap();
+    assert_eq!(opened.meet(), &renamed("Open de Paris"));
+    assert_eq!(
+        Session::backups(&link).unwrap(),
+        Session::backups(opened.path()).unwrap()
+    );
+    assert_eq!(Session::backups(&link).unwrap().len(), 1);
 }
 
 /// Creates a competition file with one backup, then damages the file.
-fn damaged_file(folder: &TempDir) -> Session {
+///
+/// Returns the id of the meet.
+fn damaged_file(folder: &TempDir) -> MeetId {
     let mut session = Session::create(meet_path(folder), PLATFORM, meet()).unwrap();
     session.save(renamed("Open de Paris")).unwrap();
     fs::write(meet_path(folder), "damaged").unwrap();
-    session
+    session.meet_id()
 }
 
 fn replaced_files(folder: &TempDir) -> Vec<PathBuf> {
@@ -306,17 +384,16 @@ fn replaced_files(folder: &TempDir) -> Vec<PathBuf> {
 #[test]
 fn restores_the_newest_backup_of_a_damaged_file() {
     let folder = TempDir::new().unwrap();
-    let before = damaged_file(&folder);
+    let meet_id = damaged_file(&folder);
     assert!(Session::open(meet_path(&folder)).is_err());
 
     let backups = Session::backups(meet_path(&folder)).unwrap();
     let restored = Session::restore(&backups[0]).unwrap();
 
     assert_eq!(restored.meet(), &renamed("Open de Paris"));
-    assert_eq!(restored.meet_id(), before.meet_id());
+    assert_eq!(restored.meet_id(), meet_id);
     assert_eq!(restored.platform(), PLATFORM);
-    let opened = Session::open(meet_path(&folder)).unwrap();
-    assert_eq!(opened.meet(), restored.meet());
+    assert_eq!(reopen(restored).meet(), &renamed("Open de Paris"));
     let replaced = replaced_files(&folder);
     assert_eq!(replaced.len(), 1);
     assert_eq!(fs::read(&replaced[0]).unwrap(), b"damaged");

@@ -32,6 +32,9 @@ pub enum SessionError {
     /// There is already a file at this path.
     #[error("there is already a file at this path")]
     AlreadyExists,
+    /// The file is already open, in this app or in another one.
+    #[error("this file is already open")]
+    AlreadyOpen,
     /// A newer version of the app wrote the file.
     #[error("this file needs OpenStreetmeet {app_version} or newer")]
     TooNew {
@@ -103,7 +106,7 @@ pub fn create(path: &Path, file: &CompetitionFile) -> Result<(), SessionError> {
 /// Crash-free replace file
 pub fn replace(path: &Path, file: &CompetitionFile) -> io::Result<()> {
     let json = serde_json::to_vec_pretty(file)?;
-    let temporary = temporary_path(path);
+    let temporary = with_suffix(path, ".tmp");
 
     let mut output = File::create(&temporary)?;
     output.write_all(&json)?;
@@ -114,9 +117,9 @@ pub fn replace(path: &Path, file: &CompetitionFile) -> io::Result<()> {
     sync_folder(path)
 }
 
-fn temporary_path(path: &Path) -> PathBuf {
+pub fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
-    name.push(".tmp");
+    name.push(suffix);
     name.into()
 }
 
