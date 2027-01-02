@@ -20,7 +20,7 @@
       save-before-confirm; verify a test that kills the process mid-write leaves a
       readable file, and the second-platform, newer-file and unknown-field
       scenarios
-- [ ] 2.2 Implement backups in the write path (5 minutes since the newest one)
+- [x] 2.2 Implement backups in the write path (5 minutes since the newest one)
       with pruning and "open backup"; verify tests for the 5-minute interval,
       no backup when nothing is saved, and the 50-file limit
 - [ ] 2.3 Implement the migration runner, and keep an example file of each schema

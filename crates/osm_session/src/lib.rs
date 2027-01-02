@@ -9,5 +9,6 @@ mod backup;
 mod file;
 mod session;
 
+pub use backup::Backup;
 pub use file::{MeetId, SessionError};
 pub use session::Session;

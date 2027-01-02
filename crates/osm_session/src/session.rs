@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use chrono::{DateTime, Utc};
 use osm_domain::{Event, EventKind, Meet, PlatformNumber};
 
-use crate::backup;
+use crate::backup::{self, Backup};
 use crate::file::{self, CompetitionFile, MeetId, SessionError};
 
 /// A meet opened from its competition file.
@@ -52,6 +52,34 @@ impl Session {
         let file = file::read(&path)?;
         Ok(Self {
             path,
+            file,
+            backup_error: None,
+        })
+    }
+
+    /// Returns the backups of a competition file, newest first.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the backup folder cannot be read.
+    pub fn backups(path: impl AsRef<Path>) -> io::Result<Vec<Backup>> {
+        backup::list(path.as_ref())
+    }
+
+    /// Replaces a competition file with one of its backups, and opens it.
+    ///
+    /// The replaced file is kept next to it, under another name.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same errors as [`open`](Self::open) if the backup cannot be
+    /// opened, [`SessionError::AlreadyExists`] if there is already a file where
+    /// the replaced one would go, or [`SessionError::Io`] if a file cannot be
+    /// written. The competition file then stays in place.
+    pub fn restore(backup: &Backup) -> Result<Self, SessionError> {
+        let file = backup::restore(backup, now())?;
+        Ok(Self {
+            path: backup.competition().to_owned(),
             file,
             backup_error: None,
         })

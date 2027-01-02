@@ -4,11 +4,64 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, NaiveDateTime, TimeDelta, Utc};
 
-use crate::file::{self, CompetitionFile};
+use crate::file::{self, CompetitionFile, SessionError};
 
 const INTERVAL: TimeDelta = TimeDelta::minutes(5);
 const MAX_BACKUPS: usize = 50;
 const NAME_FORMAT: &str = "%Y-%m-%dT%H-%M-%SZ.json";
+
+/// A backup of a competition file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Backup {
+    competition: PathBuf,
+    time: NaiveDateTime,
+}
+
+impl Backup {
+    /// Returns when the backup was made.
+    #[must_use]
+    pub const fn time(&self) -> DateTime<Utc> {
+        self.time.and_utc()
+    }
+
+    pub(crate) fn competition(&self) -> &Path {
+        &self.competition
+    }
+}
+
+/// Returns the backups of a competition file, newest first.
+pub fn list(path: &Path) -> io::Result<Vec<Backup>> {
+    let mut times = backup_times(&backup_folder(path))?;
+    times.sort_unstable_by(|a, b| b.cmp(a));
+    let backups = times.into_iter().map(|time| Backup {
+        competition: path.to_owned(),
+        time,
+    });
+    Ok(backups.collect())
+}
+
+/// Puts a backup in place of its competition file, which it keeps under another
+/// name.
+pub fn restore(backup: &Backup, now: DateTime<Utc>) -> Result<CompetitionFile, SessionError> {
+    let path = backup.competition();
+    let file = file::read(&backup_path(&backup_folder(path), backup.time))?;
+
+    let replaced = replaced_path(path, now.naive_utc());
+    if replaced.try_exists()? {
+        return Err(SessionError::AlreadyExists);
+    }
+    let had_file = match fs::rename(path, &replaced) {
+        Ok(()) => true,
+        Err(error) if error.kind() == ErrorKind::NotFound => false,
+        Err(error) => return Err(error.into()),
+    };
+    file::replace(path, &file).inspect_err(|_| {
+        if had_file {
+            let _ = fs::rename(&replaced, path);
+        }
+    })?;
+    Ok(file)
+}
 
 /// Backs up a competition file if its last backup is at least [`INTERVAL`] old.
 ///
@@ -39,6 +92,10 @@ fn backup_folder(path: &Path) -> PathBuf {
 
 fn backup_path(folder: &Path, time: NaiveDateTime) -> PathBuf {
     folder.join(time.format(NAME_FORMAT).to_string())
+}
+
+fn replaced_path(path: &Path, time: NaiveDateTime) -> PathBuf {
+    path.with_extension(format!("replaced-{}", time.format(NAME_FORMAT)))
 }
 
 /// Returns the times of the backups in a folder, ignoring any other file.
@@ -129,6 +186,25 @@ mod tests {
         let names = names_after(&folder, (0..51).map(|backup| backup * 300));
         assert_eq!(names.len(), 51);
         assert_eq!(names[50], "before finals.json");
+    }
+
+    #[test]
+    fn never_overwrites_a_replaced_file() {
+        let folder = TempDir::new().unwrap();
+        let path = folder.path().join("lyon.json");
+        back_up_if_due(&path, &file(), start()).unwrap();
+        let backup = &list(&path).unwrap()[0];
+        fs::write(&path, "damaged").unwrap();
+
+        restore(backup, start()).unwrap();
+        let result = restore(backup, start());
+
+        assert!(matches!(result, Err(SessionError::AlreadyExists)));
+        let replaced = folder
+            .path()
+            .join("lyon.replaced-2027-05-15T08-30-00Z.json");
+        assert_eq!(fs::read(replaced).unwrap(), b"damaged");
+        file::read(&path).unwrap();
     }
 
     #[test]
