@@ -169,6 +169,12 @@ but differ, and refused when the meet ids differ. It SHALL also be refused, nami
 the athletes, when each file holds events for the same athlete that the other file
 does not, or when one entry id names two different athletes.
 
+#### Scenario: Backup restored on one platform
+
+- **WHEN** platform 1's file is restored from a backup, and platform 2's file
+  still holds the lost events and is merged before anything else is recorded
+- **THEN** the lost events are back
+
 #### Scenario: Two platforms
 
 - **WHEN** platform 2's file is merged into platform 1's
@@ -189,6 +195,23 @@ does not, or when one entry id names two different athletes.
 
 - **WHEN** a file from another meet is merged
 - **THEN** the merge is refused
+
+### Requirement: Rules and plates in a merge
+
+The merge SHALL be refused when the files start with different rules, or when
+the rules changed in both files during the meet. It SHALL keep the meet details
+and the plates of the file that receives the merge.
+
+#### Scenario: Rules changed in both files
+
+- **WHEN** both files record a rule change that the other does not hold
+- **THEN** the merge is refused, and neither file changes
+
+#### Scenario: Plates of each platform
+
+- **WHEN** platform 2's file holds other plates than platform 1's and is merged
+  into it
+- **THEN** platform 1's file keeps its own plates
 
 ### Requirement: Entries that differ in a merge
 

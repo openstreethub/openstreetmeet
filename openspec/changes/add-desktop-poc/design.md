@@ -97,10 +97,12 @@ same; the reference meet of `osm_domain` detects it. Version 1 can still change
 until the first public release. From then on, an example file of each version
 stays in the tests.
 
-**Merge.** Refuse a file with another `meet_id`. Union the logs by `EventId`;
-an id present on both sides with different content means two sessions shared a
-platform number, so refuse the whole merge, name the platform, and leave both
-files unchanged.
+**Merge.** Refuse a file with another `meet_id` or the same platform number.
+Union the logs by `EventId`; an id present on both sides with different content
+means that two sessions shared a platform number, or that one recorded events
+after restoring a backup, so refuse the whole merge, name the platform, and leave
+both files unchanged. Rule changes are refused like athletes: only one file may
+hold new ones.
 An athlete with events that only the first file holds and others that only the
 second holds was recorded in both files at once, so refuse and name them.
 Alternative: let the user pick a platform per athlete; rejected for now, it needs a
@@ -161,8 +163,9 @@ No end-to-end driver in v1; task 7.2 checks the whole app by hand.
   the OpenStreetlifting importer.
 - [Users put the file on a synced folder (Dropbox, OneDrive) that rewrites it] →
   Warn when the path is inside a known sync folder.
-- [Rules changed in both files before a merge] → The change with the highest
-  `seq` wins. The history shows both.
+- [Events recorded after restoring a backup reuse the ids of the lost ones] →
+  The merge refuses them. Merging the other platform's file first brings the lost
+  events back.
 - [100 ms budget with full recompute] → The budget covers recompute and render,
   not the file write, whose `fsync` can take longer on a USB stick. Benchmark
   with a generated 500-athlete meet in task 5.4 and report the write time

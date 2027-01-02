@@ -206,6 +206,30 @@ pub enum EventKind {
     },
 }
 
+impl EventKind {
+    /// Returns the athlete's entry, or `None` if the event is about the whole meet.
+    #[must_use]
+    pub const fn entry(&self) -> Option<EntryId> {
+        match self {
+            Self::Declared(declaration) | Self::DeclarationForced { declaration, .. } => {
+                Some(declaration.attempt.entry)
+            }
+            Self::LoadCorrected { attempt, .. }
+            | Self::AttemptSkipped { attempt }
+            | Self::Judged { attempt, .. }
+            | Self::JudgmentCorrected { attempt, .. }
+            | Self::RetakeGranted { attempt, .. }
+            | Self::Appealed { attempt, .. }
+            | Self::JudgmentOverridden { attempt, .. } => Some(attempt.entry),
+            Self::Withdrawn { entry, .. }
+            | Self::WithdrawalReversed { entry }
+            | Self::Disqualified { entry, .. }
+            | Self::DisqualificationReversed { entry, .. } => Some(*entry),
+            Self::RulesChanged { .. } => None,
+        }
+    }
+}
+
 /// The current state of an attempt.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Attempt {

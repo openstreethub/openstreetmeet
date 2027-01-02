@@ -1,0 +1,327 @@
+use std::fs;
+use std::path::PathBuf;
+
+use osm_domain::{
+    AttemptId, Declaration, Entry, EntryId, EventKind, Flight, Judgment, Lift, Mass, Meet,
+    Override, PlatformNumber, ShortText,
+};
+use osm_session::{MergeError, Session, SessionError};
+use tempfile::TempDir;
+
+const FIRST: PlatformNumber = PlatformNumber::new(1).unwrap();
+const SECOND: PlatformNumber = PlatformNumber::new(2).unwrap();
+const CAMILLE: EntryId = EntryId(1);
+const ALEX: EntryId = EntryId(2);
+
+/// Returns the example meet of `osm_domain` without events, with Camille on the
+/// first platform and Alex on the second.
+fn meet() -> Meet {
+    let example: Meet =
+        serde_json::from_str(include_str!("../../osm_domain/tests/fixtures/meet.json")).unwrap();
+    let camille = example.entries[0].clone();
+    let alex = Entry {
+        flight: camille.flight.map(|flight| Flight {
+            platform: SECOND,
+            ..flight
+        }),
+        ..athlete(&camille, ALEX, "Alex Martin")
+    };
+    Meet::new(
+        example.details.clone(),
+        example.initial_rules().clone(),
+        vec![camille, alex],
+        example.inventory,
+    )
+}
+
+fn athlete(like: &Entry, id: EntryId, name: &str) -> Entry {
+    Entry {
+        id,
+        name: ShortText::new(name).unwrap(),
+        ..like.clone()
+    }
+}
+
+fn attempt(entry: EntryId) -> AttemptId {
+    AttemptId {
+        entry,
+        lift: Lift::MuscleUp,
+        number: 1.try_into().unwrap(),
+    }
+}
+
+fn declared(entry: EntryId, load: u32) -> EventKind {
+    EventKind::Declared(Declaration {
+        attempt: attempt(entry),
+        load: Mass::from_grams(load),
+        targets_record: false,
+    })
+}
+
+fn good_lift(entry: EntryId) -> EventKind {
+    EventKind::Judged {
+        attempt: attempt(entry),
+        judgment: Judgment::GoodLift,
+    }
+}
+
+fn rules_changed(meet: &Meet) -> EventKind {
+    EventKind::RulesChanged {
+        rules: Box::new(meet.rules().clone()),
+        decision: Override::new("Martin", "Late start").unwrap(),
+    }
+}
+
+/// A meet whose file was copied for a second platform.
+struct Platforms {
+    folder: TempDir,
+    first: Session,
+    second: Session,
+}
+
+impl Platforms {
+    fn new() -> Self {
+        let folder = TempDir::new().unwrap();
+        let mut first = Session::create(folder.path().join("first.json"), FIRST, meet()).unwrap();
+        first.record(declared(CAMILLE, 20_000)).unwrap();
+        fs::copy(first.path(), folder.path().join("second.json")).unwrap();
+        let mut second = Session::open(folder.path().join("second.json")).unwrap();
+        second.set_platform(SECOND).unwrap();
+        Self {
+            folder,
+            first,
+            second,
+        }
+    }
+
+    fn files(&self) -> [Vec<u8>; 2] {
+        [&self.first, &self.second].map(|session| fs::read(session.path()).unwrap())
+    }
+
+    /// Returns why the merge is refused, after checking that no file changed.
+    fn refusal(&self) -> MergeError {
+        let before = self.files();
+        let error = self.first.prepare_merge(self.second.path()).unwrap_err();
+        assert_eq!(self.files(), before);
+        error
+    }
+
+    fn merge(&mut self) {
+        let merge = self.first.prepare_merge(self.second.path()).unwrap();
+        self.first.apply_merge(merge).unwrap();
+    }
+}
+
+#[test]
+fn merges_the_events_of_two_platforms() {
+    let mut platforms = Platforms::new();
+    platforms.first.record(good_lift(CAMILLE)).unwrap();
+    platforms.second.record(declared(ALEX, 30_000)).unwrap();
+    platforms.second.record(good_lift(ALEX)).unwrap();
+
+    platforms.merge();
+
+    let merged = Session::open(platforms.first.path()).unwrap();
+    assert_eq!(merged.meet(), platforms.first.meet());
+    assert_eq!(merged.platform(), FIRST);
+    let ids: Vec<_> = merged
+        .meet()
+        .events()
+        .iter()
+        .map(|event| (event.id.seq, event.id.platform))
+        .collect();
+    assert_eq!(ids, [(1, FIRST), (2, FIRST), (2, SECOND), (3, SECOND)]);
+    for athlete in [CAMILLE, ALEX] {
+        let attempts = merged.meet().attempts();
+        let judged = attempts.get(attempt(athlete));
+        assert_eq!(judged.judgment, Some(Judgment::GoodLift));
+    }
+}
+
+#[test]
+fn merges_the_same_file_twice() {
+    let mut platforms = Platforms::new();
+    platforms.second.record(declared(ALEX, 30_000)).unwrap();
+    platforms.merge();
+    let once = platforms.first.meet().clone();
+    platforms.merge();
+    assert_eq!(platforms.first.meet(), &once);
+}
+
+#[test]
+fn changes_nothing_before_the_merge_is_applied() {
+    let mut platforms = Platforms::new();
+    platforms.second.record(declared(ALEX, 30_000)).unwrap();
+    let before = platforms.files();
+    platforms
+        .first
+        .prepare_merge(platforms.second.path())
+        .unwrap();
+    assert_eq!(platforms.files(), before);
+}
+
+#[test]
+fn keeps_athletes_of_either_file() {
+    let mut platforms = Platforms::new();
+    for (session, id, name) in [
+        (&mut platforms.first, EntryId(3), "Lou Petit"),
+        (&mut platforms.second, EntryId(4), "Noa Roux"),
+    ] {
+        let mut meet = session.meet().clone();
+        let late = athlete(&meet.entries[0], id, name);
+        meet.entries.push(late);
+        session.save(meet).unwrap();
+    }
+
+    platforms.merge();
+
+    let ids: Vec<_> = platforms
+        .first
+        .meet()
+        .entries
+        .iter()
+        .map(|e| e.id)
+        .collect();
+    assert_eq!(ids, [CAMILLE, ALEX, EntryId(3), EntryId(4)]);
+}
+
+#[test]
+fn keeps_its_own_details_and_plates() {
+    let mut platforms = Platforms::new();
+    let mut meet = platforms.second.meet().clone();
+    meet.details.name = ShortText::new("Open de Paris").unwrap();
+    meet.inventory.plates.clear();
+    platforms.second.save(meet).unwrap();
+    let before = platforms.first.meet().clone();
+
+    platforms.merge();
+
+    assert_eq!(platforms.first.meet(), &before);
+}
+
+#[test]
+fn recovers_events_lost_by_restoring_a_backup() {
+    let mut platforms = Platforms::new();
+    platforms.first.record(good_lift(CAMILLE)).unwrap();
+    let complete = platforms.first.meet().clone();
+    let first = platforms.first.path().to_owned();
+    let merge = platforms.second.prepare_merge(&first).unwrap();
+    platforms.second.apply_merge(merge).unwrap();
+
+    platforms.first = Session::restore(&Session::backups(&first).unwrap()[0]).unwrap();
+    assert_ne!(platforms.first.meet(), &complete);
+    platforms.merge();
+
+    assert_eq!(platforms.first.meet(), &complete);
+}
+
+#[test]
+fn refuses_events_recorded_after_restoring_a_backup() {
+    let mut platforms = Platforms::new();
+    platforms.first.record(good_lift(CAMILLE)).unwrap();
+    let first = platforms.first.path().to_owned();
+    let merge = platforms.second.prepare_merge(&first).unwrap();
+    platforms.second.apply_merge(merge).unwrap();
+
+    platforms.first = Session::restore(&Session::backups(&first).unwrap()[0]).unwrap();
+    platforms.first.record(declared(CAMILLE, 25_000)).unwrap();
+
+    assert!(matches!(
+        platforms.refusal(),
+        MergeError::ConflictingEvents(FIRST)
+    ));
+}
+
+#[test]
+fn refuses_another_meet() {
+    let platforms = Platforms::new();
+    let path = platforms.folder.path().join("other.json");
+    Session::create(&path, SECOND, meet()).unwrap();
+    let result = platforms.first.prepare_merge(path);
+    assert!(matches!(result, Err(MergeError::OtherMeet)));
+}
+
+#[test]
+fn refuses_two_files_of_the_same_platform() {
+    let mut platforms = Platforms::new();
+    platforms.second.set_platform(FIRST).unwrap();
+    assert_eq!(
+        platforms.refusal().to_string(),
+        "both files are set up as platform 1"
+    );
+}
+
+#[test]
+fn refuses_an_athlete_recorded_in_both_files() {
+    let mut platforms = Platforms::new();
+    platforms.first.record(good_lift(CAMILLE)).unwrap();
+    platforms.second.record(good_lift(CAMILLE)).unwrap();
+    assert_eq!(
+        platforms.refusal().to_string(),
+        "both files have new events for Camille Dupont"
+    );
+}
+
+#[test]
+fn refuses_different_starting_rules() {
+    let mut platforms = Platforms::new();
+    let mut meet = platforms.second.meet().clone();
+    let mut rules = meet.rules().clone();
+    rules.appeals_per_athlete += 1;
+    meet.set_rules(rules).unwrap();
+    platforms.second.save(meet).unwrap();
+    assert!(matches!(platforms.refusal(), MergeError::DifferentRules));
+}
+
+#[test]
+fn refuses_rules_changed_in_both_files() {
+    let mut platforms = Platforms::new();
+    platforms.first.record(rules_changed(&meet())).unwrap();
+    platforms.merge();
+    platforms.second.record(rules_changed(&meet())).unwrap();
+    assert!(matches!(
+        platforms.refusal(),
+        MergeError::RulesChangedInBoth
+    ));
+}
+
+#[test]
+fn refuses_entries_that_differ() {
+    let mut platforms = Platforms::new();
+    let mut meet = platforms.second.meet().clone();
+    meet.entries[1].bodyweight = None;
+    platforms.second.save(meet).unwrap();
+    assert_eq!(
+        platforms.refusal().to_string(),
+        "the files hold different data for Alex Martin"
+    );
+}
+
+#[test]
+fn refuses_a_merge_prepared_before_a_change() {
+    let mut platforms = Platforms::new();
+    platforms.second.record(declared(ALEX, 30_000)).unwrap();
+    let merge = platforms
+        .first
+        .prepare_merge(platforms.second.path())
+        .unwrap();
+    platforms.first.record(good_lift(CAMILLE)).unwrap();
+    let before = platforms.first.meet().clone();
+
+    let result = platforms.first.apply_merge(merge);
+
+    assert!(matches!(result, Err(MergeError::MeetChanged)));
+    assert_eq!(platforms.first.meet(), &before);
+}
+
+#[test]
+fn refuses_a_damaged_file() {
+    let platforms = Platforms::new();
+    let path: PathBuf = platforms.folder.path().join("damaged.json");
+    fs::write(&path, "damaged").unwrap();
+    let result = platforms.first.prepare_merge(path);
+    assert!(matches!(
+        result,
+        Err(MergeError::File(SessionError::Invalid(_)))
+    ));
+}
