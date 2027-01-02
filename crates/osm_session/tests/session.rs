@@ -102,7 +102,7 @@ fn saves_changes_to_the_file() {
     let opened = Session::open(meet_path(&folder)).unwrap();
     assert_eq!(opened.meet(), session.meet());
     assert_eq!(opened.meet_id(), session.meet_id());
-    assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 1);
+    assert!(!folder.path().join("lyon.json.tmp").exists());
 }
 
 #[test]
@@ -156,6 +156,37 @@ fn forgets_an_event_it_cannot_save() {
         Err(SessionError::Io(_))
     ));
     assert_eq!(session.meet(), &meet());
+}
+
+#[test]
+fn backs_up_the_file_when_it_saves() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    assert!(!folder.path().join("lyon.backups").exists());
+
+    session.save(renamed("Open de Paris")).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+
+    assert!(session.backup_error().is_none());
+    let backups = fs::read_dir(folder.path().join("lyon.backups")).unwrap();
+    assert_eq!(backups.count(), 1);
+}
+
+#[test]
+fn keeps_the_event_when_the_backup_fails() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    let backups = folder.path().join("lyon.backups");
+    fs::write(&backups, "not a folder").unwrap();
+
+    session.record(WITHDRAWAL).unwrap();
+    assert!(session.backup_error().is_some());
+    let opened = Session::open(meet_path(&folder)).unwrap();
+    assert_eq!(opened.meet(), session.meet());
+
+    fs::remove_file(&backups).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+    assert!(session.backup_error().is_none());
 }
 
 #[test]

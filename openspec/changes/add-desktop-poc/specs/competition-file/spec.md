@@ -68,9 +68,15 @@ and replace the competition file in one step.
 
 ### Requirement: Timestamped backups
 
-When the app saves an event and the newest backup is 5 minutes old or more, or
+When the app saves the meet and the newest backup is 5 minutes old or more, or
 there is none, it SHALL copy the file to a timestamped backup next to it. It
-SHALL keep the newest 50 backups. With no new event, no backup is made.
+SHALL keep the newest 50 backups. When nothing is saved, no backup is made.
+
+#### Scenario: Weigh-in before the first attempt
+
+- **WHEN** an official saves a bodyweight before any attempt is declared, and
+  the newest backup is 5 minutes old or more
+- **THEN** the app makes a backup that holds this bodyweight
 
 #### Scenario: Corrupted file
 

@@ -66,8 +66,12 @@ another laptop; the merge refuses the conflicting events.
 always of the newest backup, so a slow USB stick never delays a judgment.
 
 **Backups.** In the write path, copy to `<name>.backups/<timestamp>.json` when
-the newest backup is 5 minutes old or more; prune to 50. No timer: with no new
-event, nothing changes and nothing is copied.
+the newest backup is 5 minutes old or more; prune to 50. No timer: when nothing
+is saved, nothing changes and nothing is copied. Every save is already in the
+competition file, so about 5 minutes of changes is the most to enter again if
+that file is lost. Each backup is a full copy, which opens on its own: about
+1 MB for 150 athletes, 4 MB for 500. Alternative: store only what changed since
+the last backup; rejected, one damaged file would lose the ones that follow.
 
 **File format.**
 `{ "schema_version": N, "app_version", "meet_id", "platform", "meet" }`, where
