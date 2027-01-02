@@ -10,8 +10,9 @@ const INTERVAL: TimeDelta = TimeDelta::minutes(5);
 const MAX_BACKUPS: usize = 50;
 const NAME_FORMAT: &str = "%Y-%m-%dT%H-%M-%SZ.json";
 
-/// Backs up a competition file unless it has a recent backup, then deletes the
-/// oldest backups.
+/// Backs up a competition file if its last backup is at least [`INTERVAL`] old.
+///
+/// Keeps the newest [`MAX_BACKUPS`] and deletes the others.
 pub fn back_up_if_due(path: &Path, file: &CompetitionFile, now: DateTime<Utc>) -> io::Result<()> {
     let now = now.naive_utc();
     let folder = backup_folder(path);
