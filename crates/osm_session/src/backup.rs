@@ -77,10 +77,10 @@ pub fn back_up_if_due(path: &Path, file: &CompetitionFile, now: DateTime<Utc>) -
     write(&folder, file, now)
 }
 
-/// Writes a backup in a folder chosen by the user.
+/// Writes a backup of the competition file at `path` in a folder chosen by the user.
 ///
-/// Each platform of a meet has its own subfolder. Returns an error if the chosen
-/// folder is missing, as when a USB stick is unplugged.
+/// See [`Session::copy_to`](crate::Session::copy_to) for the subfolders and the
+/// errors.
 pub fn copy_to(
     chosen: &Path,
     path: &Path,
@@ -88,6 +88,8 @@ pub fn copy_to(
     now: DateTime<Utc>,
 ) -> io::Result<()> {
     let folder = chosen.join(copy_folder_name(path, file));
+    // Create only the subfolder. If the chosen folder is missing, the USB stick is
+    // probably unplugged, and its path must not be created on the computer's disk.
     if let Err(error) = fs::create_dir(&folder)
         && error.kind() != ErrorKind::AlreadyExists
     {
@@ -97,6 +99,9 @@ pub fn copy_to(
 }
 
 /// Writes a backup, then deletes the oldest ones beyond [`MAX_BACKUPS`].
+///
+/// Never deletes the backup it has just written, even if the computer's clock was
+/// set back and the others look newer.
 fn write(folder: &Path, file: &CompetitionFile, now: NaiveDateTime) -> io::Result<()> {
     let written = backup_path(folder, now);
     file::replace(&written, file)?;
@@ -118,6 +123,10 @@ fn backup_folder(path: &Path) -> PathBuf {
     path.with_extension("backups")
 }
 
+/// Returns the name of the subfolder for the copies of one platform of a meet.
+///
+/// The meet id separates two meets whose files have the same name, and the platform
+/// separates the files of one meet, which share its id.
 fn copy_folder_name(path: &Path, file: &CompetitionFile) -> OsString {
     let mut name = path.file_stem().unwrap_or_default().to_owned();
     let platform = file.platform.get();

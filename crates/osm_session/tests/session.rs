@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -283,8 +284,9 @@ fn reports_an_unplugged_usb_stick() {
     let usb_stick = folder.path().join("usb-stick");
     let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
 
-    assert!(session.copy_to(&usb_stick).is_err());
+    let error = session.copy_to(&usb_stick).unwrap_err();
 
+    assert_eq!(error.kind(), ErrorKind::NotFound);
     assert!(!usb_stick.exists());
     session.record(WITHDRAWAL).unwrap();
     fs::create_dir(&usb_stick).unwrap();
