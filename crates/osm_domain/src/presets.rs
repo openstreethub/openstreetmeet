@@ -3,7 +3,7 @@ use std::num::NonZeroU8;
 
 use crate::{
     AgeRange, Division, Format, Lift, LiftRules, Mass, OrderTieBreak, PerLift, RankTieBreak,
-    RankingFormula, RisEdition, Rules, Sex, WeightClasses,
+    RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClasses,
 };
 
 /// A named set of rules to start a meet from.
@@ -56,7 +56,7 @@ fn final_rep_2027() -> Preset {
             round_decrease_allowed: false,    // §5b
             weight_classes: weight_classes(), // §2k
             divisions: vec![Division {
-                name: "Open".to_owned(),
+                name: division_name("Open"),
                 age: None,
             }],
             upper_tolerance: Mass::from_grams(100),     // §2h
@@ -106,15 +106,12 @@ fn fnsl_2026() -> Preset {
             weight_classes: weight_classes(), // §5.1a
             divisions: vec![
                 Division {
-                    name: "Open".to_owned(),
-                    age: Some(AgeRange {
-                        min: 18,
-                        max: Some(35),
-                    }), // §5.1b
+                    name: division_name("Open"),
+                    age: AgeRange::new(18, Some(35)), // §5.1b
                 },
                 Division {
-                    name: "Master".to_owned(),
-                    age: Some(AgeRange { min: 35, max: None }), // §5.1b
+                    name: division_name("Master"),
+                    age: AgeRange::new(35, None), // §5.1b
                 },
             ],
             upper_tolerance: Mass::from_grams(100),       // §6
@@ -129,6 +126,10 @@ fn fnsl_2026() -> Preset {
 }
 
 const THREE: NonZeroU8 = NonZeroU8::new(3).unwrap();
+
+fn division_name(name: &str) -> ShortText {
+    ShortText::new(name).expect("the presets have valid division names")
+}
 
 fn grams<const N: usize>(grams: [i32; N]) -> Vec<Mass> {
     grams.map(Mass::from_grams).to_vec()

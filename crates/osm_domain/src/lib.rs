@@ -39,6 +39,7 @@ pub use rules::{
 };
 pub use text::{ShortText, ShortTextError};
 pub use validate::{
-    AppealError, LoadCorrectionError, RuleViolation, RulesError, SkipError, validate_appeal,
-    validate_declaration, validate_load_correction, validate_rules, validate_skip,
+    AppealError, InventoryError, LoadCorrectionError, RuleViolation, RulesError, SkipError,
+    validate_appeal, validate_declaration, validate_inventory, validate_load_correction,
+    validate_rules, validate_skip,
 };

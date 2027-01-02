@@ -6,8 +6,8 @@ use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
     AgeRange, AttemptId, Declaration, Division, Entry, EntryError, EntryId, Event, EventId,
-    EventKind, Flight, Lift, Mass, Rules, Sex, WeightClass, WeightClasses, lifting_order,
-    validate_entry,
+    EventKind, Flight, Lift, Mass, Rules, Sex, ShortText, WeightClass, WeightClasses,
+    lifting_order, validate_entry,
 };
 
 const FLIGHT: Flight = Flight {
@@ -187,8 +187,8 @@ fn enter(division: &str, date_of_birth: NaiveDate) -> Result<(), EntryError> {
     let rules = Rules {
         divisions: [("Open", 18, Some(35)), ("Master", 35, None)]
             .map(|(name, min, max)| Division {
-                name: name.to_owned(),
-                age: Some(AgeRange { min, max }),
+                name: ShortText::new(name).unwrap(),
+                age: AgeRange::new(min, max),
             })
             .to_vec(),
         ..rules([Lift::Pull])

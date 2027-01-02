@@ -46,6 +46,8 @@ timers, referee devices, Mx athletes, pound plates, end-to-end UI test driver.
 ### Modified Capabilities
 
 - `categories`: an entry holds a last name and an optional first name.
+- `competition-rules`: the rules the organizer enters are checked.
+- `loading`: the bar and plates the organizer enters are checked.
 
 ## Open Questions
 

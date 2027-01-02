@@ -69,7 +69,7 @@ pub fn rules(lifts: impl IntoIterator<Item = Lift>) -> Rules {
         ]),
         divisions: ["Open", "Master"]
             .map(|name| Division {
-                name: name.to_owned(),
+                name: ShortText::new(name).unwrap(),
                 age: None,
             })
             .to_vec(),

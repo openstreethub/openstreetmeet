@@ -56,7 +56,7 @@ fn entry() -> Entry {
 fn rules() -> Rules {
     let mut rules = common::rules([Lift::MuscleUp, Lift::Squat]);
     rules.lifts.squat.change_limits = HashMap::from([(NonZeroU8::new(3).unwrap(), 2)]);
-    rules.divisions[1].age = Some(AgeRange { min: 40, max: None });
+    rules.divisions[1].age = AgeRange::new(40, None);
     rules.no_lift_reasons = HashMap::from([(Lift::Squat, vec!["Depth".to_owned()])]);
     rules.lifting_order_tie_breaks = vec![OrderTieBreak::PreviousOrder, OrderTieBreak::Bodyweight];
     rules.ranking_tie_breaks = vec![RankTieBreak::Bodyweight, RankTieBreak::FirstToReachTotal];
@@ -188,6 +188,12 @@ fn refuses_a_blank_city() {
     let mut details = serde_json::to_value(details()).unwrap();
     details["city"] = json!(" ");
     assert!(serde_json::from_value::<MeetDetails>(details).is_err());
+}
+
+#[test]
+fn refuses_an_age_range_without_any_age() {
+    let range = json!({ "min": 35, "max": 18 });
+    assert!(serde_json::from_value::<AgeRange>(range).is_err());
 }
 
 #[test]

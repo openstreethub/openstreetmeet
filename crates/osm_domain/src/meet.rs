@@ -313,27 +313,57 @@ impl<'de> Deserialize<'de> for WeightClasses {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Division {
-    pub name: String,
+    pub name: ShortText,
     /// The ages allowed in the division, or `None` if it has no age restriction.
     pub age: Option<AgeRange>,
 }
 
 /// A range of ages, in years.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct AgeRange {
-    /// The minimum age, inclusive.
-    pub min: u8,
-    /// The maximum age, exclusive, or `None` if there is no maximum.
-    ///
-    /// With a maximum of 35, an athlete aged 34 is in the range and one aged 35
-    /// is not.
-    pub max: Option<u8>,
+    min: u8,
+    max: Option<u8>,
 }
 
 impl AgeRange {
+    /// Creates a range from an inclusive minimum age and an exclusive maximum
+    /// age, or returns `None` if it holds no age.
+    ///
+    /// With a maximum of 35, an athlete aged 34 is in the range and one aged 35
+    /// is not.
+    #[must_use]
+    pub fn new(min: u8, max: Option<u8>) -> Option<Self> {
+        max.is_none_or(|max| min < max).then_some(Self { min, max })
+    }
+
+    /// Returns the minimum age, inclusive.
+    #[must_use]
+    pub const fn min(self) -> u8 {
+        self.min
+    }
+
+    /// Returns the maximum age, exclusive, or `None` if there is no maximum.
+    #[must_use]
+    pub const fn max(self) -> Option<u8> {
+        self.max
+    }
+
     fn contains(self, age: u32) -> bool {
         age >= u32::from(self.min) && self.max.is_none_or(|max| age < u32::from(max))
+    }
+}
+
+impl<'de> Deserialize<'de> for AgeRange {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Fields {
+            min: u8,
+            max: Option<u8>,
+        }
+
+        let Fields { min, max } = Fields::deserialize(deserializer)?;
+        Self::new(min, max).ok_or_else(|| de::Error::custom("the age range holds no age"))
     }
 }
 
@@ -433,7 +463,7 @@ pub fn validate_entry(
     let division = rules
         .divisions
         .iter()
-        .find(|division| division.name == entry.division)
+        .find(|division| division.name.as_str() == entry.division)
         .ok_or(EntryError::UnknownDivision)?;
     let age = meet_date.years_since(entry.date_of_birth);
     let accepts_age = division
