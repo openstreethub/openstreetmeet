@@ -174,13 +174,13 @@ fn validates_reference_meet_entries() {
             validate_entry(entry, &meet.rules, meet_date),
             Ok(()),
             "{}",
-            entry.name
+            entry.name.as_str()
         );
         assert_eq!(
             entry.is_out_of_class(&meet.rules),
             entry.id == IVANOV,
             "{}",
-            entry.name
+            entry.name.as_str()
         );
     }
 }

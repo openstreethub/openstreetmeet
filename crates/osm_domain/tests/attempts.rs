@@ -8,7 +8,7 @@ use common::{details, inventory, replay, rules};
 use osm_domain::{
     AppealError, Attempt, AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId,
     EventKind, Flight, Judgment, Lift, LoadCorrectionError, Mass, Meet, NonZeroMass, Override,
-    OverrideError, RuleViolation, Rules, Sex, SkipError, WeightClass, proposed_load,
+    OverrideError, RuleViolation, Rules, Sex, ShortText, SkipError, WeightClass, proposed_load,
     validate_appeal, validate_declaration, validate_load_correction, validate_skip,
 };
 
@@ -257,11 +257,11 @@ fn rejects_declaration_when_attempt_is_judged() {
 fn change_third_squat(rules: &Rules, other_flight: char, grams: u32) -> Result<(), RuleViolation> {
     let entry = |id, letter| Entry {
         id: EntryId(id),
-        name: format!("Athlete {id}"),
+        name: ShortText::new(&format!("Athlete {id}")).unwrap(),
         sex: Sex::M,
         weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
-        division: "Open".to_owned(),
+        division: ShortText::new("Open").unwrap(),
         guest: false,
         bodyweight: None,
         flight: Some(Flight {
@@ -491,11 +491,11 @@ fn replays_events_in_id_order() {
 fn contender(id: u32) -> Entry {
     Entry {
         id: EntryId(id),
-        name: format!("Athlete {id}"),
+        name: ShortText::new(&format!("Athlete {id}")).unwrap(),
         sex: Sex::M,
         weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
-        division: "Open".to_owned(),
+        division: ShortText::new("Open").unwrap(),
         guest: false,
         bodyweight: None,
         flight: Some(Flight {
@@ -666,7 +666,7 @@ fn ignores_records_of_other_categories_and_platforms() {
             ..other.clone()
         },
         Entry {
-            division: "Master".to_owned(),
+            division: ShortText::new("Master").unwrap(),
             ..other.clone()
         },
         Entry {

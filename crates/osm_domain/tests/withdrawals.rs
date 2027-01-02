@@ -5,10 +5,10 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::rules;
 use osm_domain::{
-    AthleteStatus, AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId, EventKind,
-    Flight, Judgment, Lift, Mass, NonZeroMass, Override, RankingFormula, RisEdition, RuleViolation,
-    Rules, Sex, WeightClass, class_places, cross_class_places, lifting_order, proposed_load,
-    validate_declaration,
+    AthleteStatus, AttemptId, AttemptTable, Bodyweight, Declaration, Entry, EntryId, Event,
+    EventId, EventKind, Flight, Judgment, Lift, Mass, NonZeroMass, Override, RankingFormula,
+    RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass, class_places,
+    cross_class_places, lifting_order, proposed_load, validate_declaration,
 };
 
 const ATHLETE: EntryId = EntryId(1);
@@ -23,13 +23,13 @@ const FLIGHT: Flight = Flight {
 fn entry() -> Entry {
     Entry {
         id: ATHLETE,
-        name: "Alves".to_owned(),
+        name: ShortText::new("Alves").unwrap(),
         sex: Sex::M,
         weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
-        division: "Open".to_owned(),
+        division: ShortText::new("Open").unwrap(),
         guest: false,
-        bodyweight: Some(Mass::from_grams(70_000)),
+        bodyweight: Some(Bodyweight::new(Mass::from_grams(70_000)).unwrap()),
         flight: Some(FLIGHT),
     }
 }
@@ -194,7 +194,7 @@ fn places(attempts: &AttemptTable) -> [[Option<usize>; 2]; 2] {
         entry(),
         Entry {
             id: RIVAL,
-            name: "Bauer".to_owned(),
+            name: ShortText::new("Bauer").unwrap(),
             ..entry()
         },
     ];

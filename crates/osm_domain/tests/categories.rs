@@ -5,8 +5,8 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
-    AgeRange, AttemptId, Declaration, Division, Divisions, Entry, EntryError, EntryId, Event,
-    EventId, EventKind, Flight, Lift, Mass, NonZeroMass, Rules, Sex, ShortText, WeightClass,
+    AgeRange, AttemptId, Bodyweight, Declaration, Division, Divisions, Entry, EntryError, EntryId,
+    Event, EventId, EventKind, Flight, Lift, Mass, NonZeroMass, Rules, Sex, ShortText, WeightClass,
     WeightClasses, lifting_order, validate_entry,
 };
 
@@ -39,11 +39,11 @@ const fn over(kg: u32) -> WeightClass {
 fn athlete(sex: Sex, weight_class: WeightClass) -> Entry {
     Entry {
         id: EntryId(1),
-        name: "Alves".to_owned(),
+        name: ShortText::new("Alves").unwrap(),
         sex,
         weight_class,
         date_of_birth: NaiveDate::default(),
-        division: "Open".to_owned(),
+        division: ShortText::new("Open").unwrap(),
         guest: false,
         bodyweight: None,
         flight: None,
@@ -138,7 +138,7 @@ fn is_out_of_class(class: WeightClass, lower_tolerance: Option<u32>, grams: u32)
         ..rules([Lift::Pull])
     };
     let entry = Entry {
-        bodyweight: Some(Mass::from_grams(grams)),
+        bodyweight: Some(Bodyweight::new(Mass::from_grams(grams)).unwrap()),
         ..athlete(Sex::M, class)
     };
     entry.is_out_of_class(&rules)
@@ -196,7 +196,7 @@ fn enter(division: &str, date_of_birth: NaiveDate) -> Result<(), EntryError> {
         ..rules([Lift::Pull])
     };
     let entry = Entry {
-        division: division.to_owned(),
+        division: ShortText::new(division).unwrap(),
         date_of_birth,
         ..athlete(Sex::M, up_to(73))
     };
@@ -230,9 +230,19 @@ fn rejects_athlete_younger_than_division() {
 }
 
 #[test]
-fn rejects_birth_after_meet() {
+fn refuses_a_date_of_birth_from_the_first_day_on() {
+    let born = |date_of_birth| {
+        let entry = Entry {
+            date_of_birth,
+            ..athlete(Sex::M, up_to(73))
+        };
+        validate_entry(&entry, &rules([Lift::Pull]), MEET_DATE)
+    };
+
+    assert_eq!(born(MEET_DATE.pred_opt().unwrap()), Ok(()));
+    assert_eq!(born(MEET_DATE), Err(EntryError::NotBornYet));
     assert_eq!(
-        enter("Open", date(2028, 1, 1)),
-        Err(EntryError::OutsideAgeRange)
+        born(MEET_DATE.succ_opt().unwrap()),
+        Err(EntryError::NotBornYet)
     );
 }

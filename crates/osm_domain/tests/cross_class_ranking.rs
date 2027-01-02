@@ -6,9 +6,9 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
-    AttemptId, Declaration, Entry, EntryId, Event, EventId, EventKind, Judgment, Lift, Mass,
-    NonZeroMass, RankTieBreak, RankingFormula, RisEdition, Rules, RulesError, Sex, WeightClass,
-    class_places, cross_class_places, presets, validate_rules,
+    AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind, Judgment, Lift,
+    Mass, NonZeroMass, RankTieBreak, RankingFormula, RisEdition, Rules, RulesError, Sex, ShortText,
+    WeightClass, class_places, cross_class_places, presets, validate_rules,
 };
 
 const FULL_TOTAL: [Lift; 4] = [Lift::MuscleUp, Lift::Pull, Lift::Dip, Lift::Squat];
@@ -17,13 +17,13 @@ const RIS: RankingFormula = RankingFormula::Ris(RisEdition::V2026);
 fn athlete(id: u32, sex: Sex, class_kg: u32, bodyweight: Option<u32>) -> Entry {
     Entry {
         id: EntryId(id),
-        name: format!("Athlete {id}"),
+        name: ShortText::new(&format!("Athlete {id}")).unwrap(),
         sex,
         date_of_birth: NaiveDate::default(),
         weight_class: WeightClass::UpTo(NonZeroMass::from_grams(class_kg * 1_000).unwrap()),
-        division: "Open".to_owned(),
+        division: ShortText::new("Open").unwrap(),
         guest: false,
-        bodyweight: bodyweight.map(Mass::from_grams),
+        bodyweight: bodyweight.map(|grams| Bodyweight::new(Mass::from_grams(grams)).unwrap()),
         flight: None,
     }
 }

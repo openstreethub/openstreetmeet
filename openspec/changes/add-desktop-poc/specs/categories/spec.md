@@ -1,5 +1,24 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: Entries are checked when entered
+
+The system SHALL refuse an athlete whose name is blank or longer than 100
+characters, whose date of birth is not before the first day of the meet, or whose
+bodyweight is below 20 kg or above 300 kg. An athlete who is not weighed yet SHALL
+be accepted.
+
+#### Scenario: Misplaced decimal point
+
+- **WHEN** an official enters a bodyweight of 724 kg for 72.4 kg
+- **THEN** the bodyweight is refused
+
+#### Scenario: Before the weigh-in
+
+- **WHEN** the organizer adds an athlete without a bodyweight
+- **THEN** the athlete is accepted
+
 ## MODIFIED Requirements
 
 ### Requirement: Entry
