@@ -6,9 +6,10 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
-    AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind, Judgment, Lift,
-    Mass, NonZeroMass, PlatformNumber, RankTieBreak, RankingFormula, RisEdition, Rules, RulesError,
-    Sex, ShortText, WeightClass, class_places, cross_class_places, presets, validate_rules,
+    AttemptAction, AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind,
+    Judgment, Lift, Mass, NonZeroMass, PlatformNumber, RankTieBreak, RankingFormula, RisEdition,
+    Rules, RulesError, Sex, ShortText, WeightClass, class_places, cross_class_places, presets,
+    validate_rules,
 };
 
 const FULL_TOTAL: [Lift; 4] = [Lift::MuscleUp, Lift::Pull, Lift::Dip, Lift::Squat];
@@ -46,14 +47,18 @@ fn log(results: &[(Entry, u32)]) -> Vec<Event> {
             };
             let load = Mass::from_grams(if lift == Lift::Squat { *total } else { 0 });
             [
-                EventKind::Declared(Declaration {
-                    attempt,
-                    load,
-                    targets_record: false,
-                }),
-                EventKind::Judged {
-                    attempt,
-                    judgment: Judgment::GoodLift,
+                EventKind::Attempt {
+                    id: attempt,
+                    action: AttemptAction::Declared(Declaration {
+                        load,
+                        targets_record: false,
+                    }),
+                },
+                EventKind::Attempt {
+                    id: attempt,
+                    action: AttemptAction::Judged {
+                        judgment: Judgment::GoodLift,
+                    },
                 },
             ]
         })

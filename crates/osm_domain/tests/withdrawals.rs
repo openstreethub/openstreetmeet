@@ -5,10 +5,10 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::rules;
 use osm_domain::{
-    AthleteStatus, AttemptId, AttemptTable, Bodyweight, Declaration, Entry, EntryId, Event,
-    EventId, EventKind, Flight, Judgment, Lift, Mass, NonZeroMass, Override, PlatformNumber,
-    RankingFormula, RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass, class_places,
-    cross_class_places, lifting_order, proposed_load, validate_declaration,
+    AthleteAction, AthleteStatus, AttemptAction, AttemptId, AttemptTable, Bodyweight, Declaration,
+    Entry, EntryId, Event, EventId, EventKind, Flight, Judgment, Lift, Mass, NonZeroMass, Override,
+    PlatformNumber, RankingFormula, RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass,
+    class_places, cross_class_places, lifting_order, proposed_load, validate_declaration,
 };
 
 const ATHLETE: EntryId = EntryId(1);
@@ -34,41 +34,56 @@ fn entry() -> Entry {
     }
 }
 
-const fn declaration(lift: Lift, number: u8, grams: u32) -> Declaration {
+const fn attempt(lift: Lift, number: u8) -> AttemptId {
+    AttemptId {
+        entry: ATHLETE,
+        lift,
+        number: NonZeroU8::new(number).unwrap(),
+    }
+}
+
+const fn declaration(grams: u32) -> Declaration {
     Declaration {
-        attempt: AttemptId {
-            entry: ATHLETE,
-            lift,
-            number: NonZeroU8::new(number).unwrap(),
-        },
         load: Mass::from_grams(grams),
         targets_record: false,
     }
 }
 
 const fn declared(lift: Lift, number: u8, grams: u32) -> EventKind {
-    EventKind::Declared(declaration(lift, number, grams))
+    EventKind::Attempt {
+        id: attempt(lift, number),
+        action: AttemptAction::Declared(declaration(grams)),
+    }
 }
 
 /// Returns a good first attempt in each lift.
 fn good_lifts(entry: EntryId, lifts: &[Lift], grams: u32) -> impl Iterator<Item = EventKind> {
     lifts.iter().flat_map(move |&lift| {
-        let mut declaration = declaration(lift, 1, grams);
-        declaration.attempt.entry = entry;
+        let id = AttemptId {
+            entry,
+            ..attempt(lift, 1)
+        };
         [
-            EventKind::Declared(declaration),
-            EventKind::Judged {
-                attempt: declaration.attempt,
-                judgment: Judgment::GoodLift,
+            EventKind::Attempt {
+                id,
+                action: AttemptAction::Declared(declaration(grams)),
+            },
+            EventKind::Attempt {
+                id,
+                action: AttemptAction::Judged {
+                    judgment: Judgment::GoodLift,
+                },
             },
         ]
     })
 }
 
 fn withdrawn() -> EventKind {
-    EventKind::Withdrawn {
+    EventKind::Athlete {
         entry: ATHLETE,
-        reason: Some("Shoulder injury".to_owned()),
+        action: AthleteAction::Withdrawn {
+            reason: Some("Shoulder injury".to_owned()),
+        },
     }
 }
 
@@ -77,16 +92,20 @@ fn decision() -> Override {
 }
 
 fn disqualified() -> EventKind {
-    EventKind::Disqualified {
+    EventKind::Athlete {
         entry: ATHLETE,
-        decision: decision(),
+        action: AthleteAction::Disqualified {
+            decision: decision(),
+        },
     }
 }
 
 fn disqualification_reversed() -> EventKind {
-    EventKind::DisqualificationReversed {
+    EventKind::Athlete {
         entry: ATHLETE,
-        decision: decision(),
+        action: AthleteAction::DisqualificationReversed {
+            decision: decision(),
+        },
     }
 }
 
@@ -146,35 +165,37 @@ fn gives_no_total_or_place_when_withdrawn_before_squat() {
     assert_eq!(total_and_place(&attempts), (None, None));
 }
 
+fn validate_squat(attempts: &AttemptTable, grams: u32) -> Result<(), RuleViolation> {
+    validate_declaration(
+        &[entry()],
+        attempts,
+        &rules(FULL_TOTAL),
+        attempt(Lift::Squat, 1),
+        declaration(grams),
+    )
+}
+
 #[test]
 fn rejects_declaration_after_withdrawal() {
     let attempts = replay([withdrawn()]);
-    let squat = declaration(Lift::Squat, 1, 50_000);
-
-    let violation =
-        validate_declaration(&[entry()], &attempts, &rules(FULL_TOTAL), squat).unwrap_err();
+    let violation = validate_squat(&attempts, 50_000).unwrap_err();
     assert_eq!(violation, RuleViolation::AthleteOut);
     assert!(!violation.can_be_forced());
 }
 
 #[test]
 fn restores_declarations_when_withdrawal_is_reversed() {
-    let squat = declaration(Lift::Squat, 1, 180_000);
-    let reversed = EventKind::WithdrawalReversed { entry: ATHLETE };
-    let attempts = replay([EventKind::Declared(squat), withdrawn(), reversed]);
+    let squat = attempt(Lift::Squat, 1);
+    let reversed = EventKind::Athlete {
+        entry: ATHLETE,
+        action: AthleteAction::WithdrawalReversed,
+    };
+    let attempts = replay([declared(Lift::Squat, 1, 180_000), withdrawn(), reversed]);
 
     assert_eq!(attempts.status(ATHLETE), AthleteStatus::default());
-    assert_eq!(attempts.get(squat.attempt).load, Some(squat.load));
-    assert_eq!(squat_order(&attempts), [squat.attempt]);
-
-    let heavier = Declaration {
-        load: Mass::from_grams(185_000),
-        ..squat
-    };
-    assert_eq!(
-        validate_declaration(&[entry()], &attempts, &rules(FULL_TOTAL), heavier),
-        Ok(())
-    );
+    assert_eq!(attempts.get(squat).load, Some(Mass::from_grams(180_000)));
+    assert_eq!(squat_order(&attempts), [squat]);
+    assert_eq!(validate_squat(&attempts, 185_000), Ok(()));
 }
 
 #[test]
@@ -224,7 +245,7 @@ fn gives_first_place_to_next_athlete_after_disqualification() {
 fn keeps_attempts_but_no_total_after_disqualification() {
     let attempts = replay_led_meet([disqualified()]);
 
-    let squat = attempts.get(declaration(Lift::Squat, 1, 0).attempt);
+    let squat = attempts.get(attempt(Lift::Squat, 1));
     assert_eq!(squat.load, Some(Mass::from_grams(50_000)));
     assert_eq!(squat.judgment, Some(Judgment::GoodLift));
     assert_eq!(
@@ -247,19 +268,18 @@ fn restores_total_and_place_when_disqualification_is_reversed() {
 
 #[test]
 fn takes_disqualified_athlete_out_of_lifting_order() {
-    let squat = declaration(Lift::Squat, 1, 180_000);
-    let attempts = replay([EventKind::Declared(squat), disqualified()]);
+    let attempts = replay([declared(Lift::Squat, 1, 180_000), disqualified()]);
 
     assert_eq!(squat_order(&attempts), []);
     assert_eq!(
-        validate_declaration(&[entry()], &attempts, &rules(FULL_TOTAL), squat),
+        validate_squat(&attempts, 180_000),
         Err(RuleViolation::AthleteOut)
     );
 }
 
 #[test]
 fn proposes_nothing_when_athlete_is_out() {
-    let second_dip = declaration(Lift::Dip, 2, 0).attempt;
+    let second_dip = attempt(Lift::Dip, 2);
     let proposed_after = |kinds: &[EventKind]| {
         let lifts = good_lifts(ATHLETE, &[Lift::Dip], 50_000);
         let attempts = replay(lifts.chain(kinds.iter().cloned()));
@@ -273,7 +293,10 @@ fn proposes_nothing_when_athlete_is_out() {
 
 #[test]
 fn reverses_withdrawal_and_disqualification_separately() {
-    let reversed = EventKind::WithdrawalReversed { entry: ATHLETE };
+    let reversed = EventKind::Athlete {
+        entry: ATHLETE,
+        action: AthleteAction::WithdrawalReversed,
+    };
     let out = [withdrawn(), disqualified()];
 
     let still_disqualified = replay(out.clone().into_iter().chain([reversed]));

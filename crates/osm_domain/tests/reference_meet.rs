@@ -14,8 +14,8 @@ use fixtures::{
     IVANOV, kg, reference_meet,
 };
 use osm_domain::{
-    EventKind, Lift, class_places, cross_class_places, lifting_order, validate_appeal,
-    validate_declaration, validate_entry,
+    AttemptAction, EventKind, Lift, class_places, cross_class_places, lifting_order,
+    validate_appeal, validate_declaration, validate_entry,
 };
 
 #[test]
@@ -120,7 +120,7 @@ fn ranks_reference_meet_across_classes() {
 fn orders_reference_meet_first_pulls() {
     let mut meet = reference_meet();
     meet.events.retain(
-        |event| matches!(event.kind, EventKind::Declared(declared) if declared.attempt.number.get() == 1),
+        |event| matches!(event.kind, EventKind::Attempt { id, action: AttemptAction::Declared(_) } if id.number.get() == 1),
     );
     let attempts = replay(&meet.entries, &meet.rules, &meet.events);
 
@@ -139,14 +139,17 @@ fn orders_reference_meet_first_pulls() {
 fn validates_reference_meet_declarations() {
     let meet = reference_meet();
     for (index, event) in meet.events.iter().enumerate() {
-        let (declaration, forced) = match event.kind {
-            EventKind::Declared(declaration) => (declaration, false),
-            EventKind::DeclarationForced { declaration, .. } => (declaration, true),
+        let EventKind::Attempt { id, action } = &event.kind else {
+            continue;
+        };
+        let (declaration, forced) = match action {
+            AttemptAction::Declared(declaration) => (*declaration, false),
+            AttemptAction::DeclarationForced { declaration, .. } => (*declaration, true),
             _ => continue,
         };
         let attempts = replay(&meet.entries, &meet.rules, &meet.events[..index]);
-        let result = validate_declaration(&meet.entries, &attempts, &meet.rules, declaration);
-        assert_eq!(result.is_err(), forced, "{declaration:?}: {result:?}");
+        let result = validate_declaration(&meet.entries, &attempts, &meet.rules, *id, declaration);
+        assert_eq!(result.is_err(), forced, "{id:?}: {result:?}");
     }
 }
 
@@ -154,7 +157,11 @@ fn validates_reference_meet_declarations() {
 fn counts_reference_meet_appeals() {
     let meet = reference_meet();
     for (index, event) in meet.events.iter().enumerate() {
-        if let EventKind::Appealed { attempt, .. } = event.kind {
+        if let EventKind::Attempt {
+            id: attempt,
+            action: AttemptAction::Appealed { .. },
+        } = event.kind
+        {
             let attempts = replay(&meet.entries, &meet.rules, &meet.events[..index]);
             assert_eq!(validate_appeal(&attempts, &meet.rules, attempt), Ok(()));
         }

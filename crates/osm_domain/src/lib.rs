@@ -20,8 +20,8 @@ mod validate;
 pub use osl_domain::ris::Edition as RisEdition;
 
 pub use event::{
-    AthleteStatus, Attempt, AttemptId, AttemptTable, Declaration, Event, EventId, EventKind,
-    Judgment, Override, OverrideError,
+    AthleteAction, AthleteStatus, Attempt, AttemptAction, AttemptId, AttemptTable, Declaration,
+    Event, EventId, EventKind, Judgment, Override, OverrideError,
 };
 pub use loading::{Bar, Color, ImpossibleLoad, Inventory, Plate, PlateStock};
 pub use mass::{Bodyweight, BodyweightError, Mass, MassError, NonZeroMass};

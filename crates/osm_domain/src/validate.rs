@@ -91,9 +91,10 @@ pub fn validate_declaration(
     entries: &[Entry],
     attempts: &AttemptTable,
     rules: &Rules,
+    attempt: AttemptId,
     declaration: Declaration,
 ) -> Result<(), RuleViolation> {
-    let Declaration { attempt, load, .. } = declaration;
+    let load = declaration.load;
     if attempts.status(attempt.entry).is_out() {
         return Err(RuleViolation::AthleteOut);
     }
@@ -204,7 +205,7 @@ pub enum LoadCorrectionError {
 /// Checks that the table can correct the load of an attempt.
 ///
 /// To give a skipped attempt a load, record an
-/// [`EventKind::Declared`](crate::EventKind::Declared) instead.
+/// [`AttemptAction::Declared`](crate::AttemptAction::Declared) instead.
 ///
 /// # Errors
 ///

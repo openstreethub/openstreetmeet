@@ -2,16 +2,16 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use osm_domain::{EntryId, EventId, EventKind, Meet, PlatformNumber, ShortText};
+use osm_domain::{AthleteAction, EntryId, EventId, EventKind, Meet, PlatformNumber, ShortText};
 use osm_session::{Backup, Session, SessionError};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 const PLATFORM: PlatformNumber = PlatformNumber::new(2).unwrap();
 
-const WITHDRAWAL: EventKind = EventKind::Withdrawn {
+const WITHDRAWAL: EventKind = EventKind::Athlete {
     entry: EntryId(1),
-    reason: None,
+    action: AthleteAction::Withdrawn { reason: None },
 };
 
 fn now_ms() -> i64 {

@@ -5,9 +5,10 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
-    AgeRange, AttemptId, Bodyweight, Declaration, Division, Divisions, Entry, EntryError, EntryId,
-    Event, EventId, EventKind, Flight, Lift, Mass, NonZeroMass, PlatformNumber, Rules, Sex,
-    ShortText, WeightClass, WeightClasses, lifting_order, validate_entry,
+    AgeRange, AttemptAction, AttemptId, Bodyweight, Declaration, Division, Divisions, Entry,
+    EntryError, EntryId, Event, EventId, EventKind, Flight, Lift, Mass, NonZeroMass,
+    PlatformNumber, Rules, Sex, ShortText, WeightClass, WeightClasses, lifting_order,
+    validate_entry,
 };
 
 const FLIGHT: Flight = Flight {
@@ -65,11 +66,13 @@ fn order(assigned: Option<Flight>, flight: Flight) -> Vec<AttemptId> {
                 seq: 1,
             },
             timestamp_ms: 0,
-            kind: EventKind::Declared(Declaration {
-                attempt: OPENER,
-                load: Mass::from_grams(50_000),
-                targets_record: false,
-            }),
+            kind: EventKind::Attempt {
+                id: OPENER,
+                action: AttemptAction::Declared(Declaration {
+                    load: Mass::from_grams(50_000),
+                    targets_record: false,
+                }),
+            },
         }],
     );
     lifting_order(
