@@ -65,22 +65,25 @@ pub fn restore(backup: &Backup, now: DateTime<Utc>) -> Result<CompetitionFile, S
 }
 
 /// Backs up a competition file if its last backup is at least [`INTERVAL`] old.
-pub fn back_up_if_due(path: &Path, file: &CompetitionFile, now: DateTime<Utc>) -> io::Result<()> {
+///
+/// Returns whether it made a backup.
+pub fn back_up_if_due(path: &Path, file: &CompetitionFile, now: DateTime<Utc>) -> io::Result<bool> {
     let now = now.naive_utc();
     let folder = backup_folder(path);
     let is_recent = |time: &NaiveDateTime| (TimeDelta::zero()..INTERVAL).contains(&(now - *time));
     if backup_times(&folder)?.iter().any(is_recent) {
-        return Ok(());
+        return Ok(false);
     }
 
     fs::create_dir_all(&folder)?;
-    write(&folder, file, now)
+    write(&folder, file, now)?;
+    Ok(true)
 }
 
 /// Writes a backup of the competition file at `path` in a folder chosen by the user.
 ///
-/// See [`Session::copy_to`](crate::Session::copy_to) for the subfolders and the
-/// errors.
+/// See [`Session::set_second_folder`](crate::Session::set_second_folder) for the
+/// subfolders.
 pub fn copy_to(
     chosen: &Path,
     path: &Path,

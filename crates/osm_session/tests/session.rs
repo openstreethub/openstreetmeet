@@ -1,7 +1,8 @@
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use osm_domain::{EntryAction, EntryId, EventId, EventKind, Meet, PlatformNumber, ShortText};
 use osm_session::{Backup, MeetId, Session, SessionError};
@@ -232,13 +233,72 @@ fn keeps_the_event_when_the_backup_fails() {
     assert!(session.backup_error().is_none());
 }
 
-/// Returns the copies in a second folder, from all of its subfolders.
-fn copies(folder: &TempDir) -> Vec<PathBuf> {
-    fs::read_dir(folder.path())
+/// Returns the copies in a second folder, from all of its subfolders, oldest first.
+fn copies(folder: &Path) -> Vec<PathBuf> {
+    let mut copies: Vec<_> = fs::read_dir(folder)
         .unwrap()
         .flat_map(|subfolder| fs::read_dir(subfolder.unwrap().path()).unwrap())
         .map(|copy| copy.unwrap().path())
-        .collect()
+        .filter(|copy| {
+            copy.extension()
+                .is_some_and(|extension| extension == "json")
+        })
+        .collect();
+    copies.sort_unstable();
+    copies
+}
+
+fn wait_until(mut condition: impl FnMut() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !condition() {
+        assert!(Instant::now() < deadline, "the condition never became true");
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn copies_each_backup_to_the_second_folder() {
+    let folder = TempDir::new().unwrap();
+    let usb_stick = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    session.set_second_folder(Some(usb_stick.path().to_owned()));
+
+    session.record(WITHDRAWAL).unwrap();
+    let backed_up = session.meet().clone();
+    wait_until(|| copies(usb_stick.path()).len() == 1);
+
+    let copy = Session::open(&copies(usb_stick.path())[0]).unwrap();
+    assert_eq!(copy.meet(), &backed_up);
+    assert!(session.second_folder_error().is_none());
+}
+
+#[test]
+fn keeps_recording_when_the_usb_stick_is_unplugged() {
+    let folder = TempDir::new().unwrap();
+    let usb_stick = folder.path().join("usb-stick");
+    fs::create_dir(&usb_stick).unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    session.set_second_folder(Some(usb_stick.clone()));
+    session.record(WITHDRAWAL).unwrap();
+    session.copy_to_second_folder().unwrap();
+
+    fs::remove_dir_all(&usb_stick).unwrap();
+    // Without its backups, the session makes one at the next save.
+    fs::remove_dir_all(folder.path().join("lyon.backups")).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+    wait_until(|| session.second_folder_error().is_some());
+
+    let error = session.second_folder_error().unwrap();
+    assert_eq!(error.kind(), ErrorKind::NotFound);
+    assert!(session.backup_error().is_none());
+    assert!(!usb_stick.exists());
+    session.record(WITHDRAWAL).unwrap();
+
+    fs::create_dir(&usb_stick).unwrap();
+    session.copy_to_second_folder().unwrap();
+    assert!(session.second_folder_error().is_none());
+    let recorded = session.meet().clone();
+    assert_eq!(reopen(session).meet(), &recorded);
 }
 
 #[test]
@@ -246,17 +306,18 @@ fn opens_the_copy_after_the_computer_is_lost() {
     let computer = TempDir::new().unwrap();
     let usb_stick = TempDir::new().unwrap();
     let mut session = Session::create(meet_path(&computer), PLATFORM, meet()).unwrap();
+    session.set_second_folder(Some(usb_stick.path().to_owned()));
     session.record(WITHDRAWAL).unwrap();
     session.record(WITHDRAWAL).unwrap();
     let recorded = session.meet().clone();
 
-    session.copy_to(usb_stick.path()).unwrap();
+    session.copy_to_second_folder().unwrap();
     drop(session);
     computer.close().unwrap();
 
-    let copies = copies(&usb_stick);
-    assert_eq!(copies.len(), 1);
-    assert_eq!(Session::open(&copies[0]).unwrap().meet(), &recorded);
+    let copies = copies(usb_stick.path());
+    let newest = Session::open(copies.last().unwrap()).unwrap();
+    assert_eq!(newest.meet(), &recorded);
 }
 
 #[test]
@@ -264,33 +325,37 @@ fn keeps_the_copies_of_each_platform_apart() {
     let usb_stick = TempDir::new().unwrap();
     let folder = TempDir::new().unwrap();
     let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
-    session.copy_to(usb_stick.path()).unwrap();
+    session.set_second_folder(Some(usb_stick.path().to_owned()));
+    session.copy_to_second_folder().unwrap();
     session
         .set_platform(PlatformNumber::new(3).unwrap())
         .unwrap();
-    session.copy_to(usb_stick.path()).unwrap();
+    session.copy_to_second_folder().unwrap();
 
-    let mut platforms: Vec<_> = copies(&usb_stick)
+    let mut platforms: Vec<_> = copies(usb_stick.path())
         .into_iter()
         .map(|copy| Session::open(copy).unwrap().platform().get())
         .collect();
     platforms.sort_unstable();
+    platforms.dedup();
     assert_eq!(platforms, [2, 3]);
+    assert_eq!(fs::read_dir(usb_stick.path()).unwrap().count(), 2);
 }
 
 #[test]
-fn reports_an_unplugged_usb_stick() {
+fn copies_again_when_the_usb_stick_is_plugged_back_in() {
     let folder = TempDir::new().unwrap();
     let usb_stick = folder.path().join("usb-stick");
     let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    session.set_second_folder(Some(usb_stick.clone()));
 
-    let error = session.copy_to(&usb_stick).unwrap_err();
-
+    let error = session.copy_to_second_folder().unwrap_err();
     assert_eq!(error.kind(), ErrorKind::NotFound);
     assert!(!usb_stick.exists());
-    session.record(WITHDRAWAL).unwrap();
+
     fs::create_dir(&usb_stick).unwrap();
-    session.copy_to(&usb_stick).unwrap();
+    session.copy_to_second_folder().unwrap();
+    assert_eq!(copies(&usb_stick).len(), 1);
 }
 
 #[test]

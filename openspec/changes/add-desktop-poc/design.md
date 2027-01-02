@@ -66,13 +66,16 @@ file on a disk without locks, such as some network drives, does not open. The
 lock does not cover a copy opened on another computer; the merge refuses the
 conflicting events.
 
-**Second backup folder.** Copied outside the write path, one copy at a time,
-always of the newest backup, so a slow USB stick never delays a judgment. Only
-closing the meet waits for its copy. Each platform of a meet has its own subfolder,
-named after the file, the platform and the meet id, so two computers can share a USB
-stick without deleting each other's copies. The app never creates the chosen folder:
-when the USB stick is unplugged, its path could otherwise be created on the
-computer's own disk, and the copy would seem to succeed.
+**Second backup folder.** Copied in a thread, outside the write path, one copy at a
+time, always of the newest backup, so a slow USB stick never delays a judgment. If a
+copy is still running when the next one is due, the app skips the new one and warns,
+since the disk may no longer respond. Only closing the meet waits for its copy. The
+app remembers the folder in its own settings: the competition file moves between
+computers, and the path only makes sense on one of them. Each platform of a meet has
+its own subfolder, named after the file, the platform and the meet id, so two
+computers can share a USB stick without deleting each other's copies. The app never
+creates the chosen folder: when the USB stick is unplugged, its path could otherwise
+be created on the computer's own disk, and the copy would seem to succeed.
 
 **Backups.** In the write path, copy to `<name>.backups/<timestamp>.json` when
 the newest backup is 5 minutes old or more; prune to 50. No timer: when nothing
