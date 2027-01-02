@@ -6,10 +6,10 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::{details, inventory, replay, rules};
 use osm_domain::{
-    AppealError, AthleteAction, Attempt, AttemptAction, AttemptId, AttemptTable, Declaration,
-    Entry, EntryId, Event, EventId, EventKind, Flight, Judgment, Lift, LoadCorrectionError, Mass,
-    Meet, NonZeroMass, Override, OverrideError, PlatformNumber, RuleViolation, Rules, Sex,
-    ShortText, SkipError, WeightClass, proposed_load, validate_appeal, validate_declaration,
+    AppealError, Attempt, AttemptAction, AttemptId, AttemptTable, Declaration, Entry, EntryAction,
+    EntryId, Event, EventId, EventKind, Flight, Judgment, Lift, LoadCorrectionError, Mass, Meet,
+    NonZeroMass, Override, OverrideError, PlatformNumber, RuleViolation, Rules, Sex, ShortText,
+    SkipError, WeightClass, proposed_load, validate_appeal, validate_declaration,
     validate_load_correction, validate_skip,
 };
 
@@ -654,18 +654,18 @@ fn keeps_raised_load_once_lifted() {
 }
 
 fn disqualified(id: u32) -> EventKind {
-    EventKind::Athlete {
-        entry: EntryId(id),
-        action: AthleteAction::Disqualified {
+    EventKind::Entry {
+        id: EntryId(id),
+        action: EntryAction::Disqualified {
             decision: Override::new("Martin", "Insulted a referee").unwrap(),
         },
     }
 }
 
 fn disqualification_reversed(id: u32) -> EventKind {
-    EventKind::Athlete {
-        entry: EntryId(id),
-        action: AthleteAction::DisqualificationReversed {
+    EventKind::Entry {
+        id: EntryId(id),
+        action: EntryAction::DisqualificationReversed {
             decision: Override::new("Martin", "Wrong athlete").unwrap(),
         },
     }
@@ -707,9 +707,9 @@ fn keeps_raised_load_once_lifted_when_record_holder_is_disqualified() {
 #[test]
 fn keeps_raising_records_of_withdrawn_athlete() {
     let entries = [contender(1), contender(2)];
-    let withdrawn = EventKind::Athlete {
-        entry: EntryId(1),
-        action: AthleteAction::Withdrawn { reason: None },
+    let withdrawn = EventKind::Entry {
+        id: EntryId(1),
+        action: EntryAction::Withdrawn { reason: None },
     };
     let kinds = [record_pull(1), record_pull(2), good_pull(1), withdrawn];
     assert_eq!(pull_load(&entries, kinds, 2), 61_250);

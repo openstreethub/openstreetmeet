@@ -246,7 +246,7 @@ impl<'de> Deserialize<'de> for MeetDays {
     }
 }
 
-/// Identifies an athlete's entry in a meet.
+/// Identifies an entry in a meet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct EntryId(pub u32);
 
@@ -471,7 +471,7 @@ pub struct Flight {
     pub letter: char,
 }
 
-/// An athlete's entry in a meet.
+/// An athlete's registration in a meet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Entry {
