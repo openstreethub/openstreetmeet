@@ -4,8 +4,8 @@ use chrono::NaiveDate;
 use osm_domain::{
     AttemptId, AttemptTable, Bar, Bodyweight, Declaration, Entry, EntryError, EntryId, Event,
     EventId, EventKind, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, NonZeroMass,
-    OrderTieBreak, RankingFormula, RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass,
-    default_preset, presets, validate_declaration, validate_entry,
+    OrderTieBreak, PlatformNumber, RankingFormula, RisEdition, RuleViolation, Rules, Sex,
+    ShortText, WeightClass, default_preset, presets, validate_declaration, validate_entry,
 };
 
 const fn attempt(lift: Lift, number: u8) -> AttemptId {
@@ -52,7 +52,10 @@ fn declare(
     let mut meet = Meet::new(details(), rules.clone(), Vec::new(), inventory());
     for (seq, &(attempt, grams)) in (1..).zip(earlier) {
         meet.record(Event {
-            id: EventId { platform: 1, seq },
+            id: EventId {
+                platform: PlatformNumber::new(1).unwrap(),
+                seq,
+            },
             timestamp_ms: 0,
             kind: EventKind::Declared(declaration(attempt, grams)),
         });

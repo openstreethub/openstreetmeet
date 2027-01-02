@@ -7,8 +7,8 @@ use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
     AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind, Judgment, Lift,
-    Mass, NonZeroMass, RankTieBreak, RankingFormula, RisEdition, Rules, RulesError, Sex, ShortText,
-    WeightClass, class_places, cross_class_places, presets, validate_rules,
+    Mass, NonZeroMass, PlatformNumber, RankTieBreak, RankingFormula, RisEdition, Rules, RulesError,
+    Sex, ShortText, WeightClass, class_places, cross_class_places, presets, validate_rules,
 };
 
 const FULL_TOTAL: [Lift; 4] = [Lift::MuscleUp, Lift::Pull, Lift::Dip, Lift::Squat];
@@ -61,7 +61,10 @@ fn log(results: &[(Entry, u32)]) -> Vec<Event> {
     (1..)
         .zip(kinds)
         .map(|(seq, kind)| Event {
-            id: EventId { platform: 1, seq },
+            id: EventId {
+                platform: PlatformNumber::new(1).unwrap(),
+                seq,
+            },
             timestamp_ms: 0,
             kind,
         })

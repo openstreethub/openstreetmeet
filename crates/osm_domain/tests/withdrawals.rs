@@ -6,8 +6,8 @@ use chrono::NaiveDate;
 use common::rules;
 use osm_domain::{
     AthleteStatus, AttemptId, AttemptTable, Bodyweight, Declaration, Entry, EntryId, Event,
-    EventId, EventKind, Flight, Judgment, Lift, Mass, NonZeroMass, Override, RankingFormula,
-    RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass, class_places,
+    EventId, EventKind, Flight, Judgment, Lift, Mass, NonZeroMass, Override, PlatformNumber,
+    RankingFormula, RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass, class_places,
     cross_class_places, lifting_order, proposed_load, validate_declaration,
 };
 
@@ -16,7 +16,7 @@ const RIVAL: EntryId = EntryId(2);
 const FULL_TOTAL: [Lift; 4] = [Lift::MuscleUp, Lift::Pull, Lift::Dip, Lift::Squat];
 const FLIGHT: Flight = Flight {
     day: NonZeroU8::MIN,
-    platform: 1,
+    platform: PlatformNumber::new(1).unwrap(),
     letter: 'A',
 };
 
@@ -94,7 +94,10 @@ fn replay(kinds: impl IntoIterator<Item = EventKind>) -> AttemptTable {
     let events: Vec<_> = (1..)
         .zip(kinds)
         .map(|(seq, kind)| Event {
-            id: EventId { platform: 1, seq },
+            id: EventId {
+                platform: PlatformNumber::new(1).unwrap(),
+                seq,
+            },
             timestamp_ms: i64::from(seq),
             kind,
         })

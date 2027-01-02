@@ -1,5 +1,5 @@
 use std::collections::HashSet;
-use std::num::NonZeroU8;
+use std::num::{NonZeroU8, NonZeroU16};
 
 use chrono::NaiveDate;
 use serde::{Deserialize, Deserializer, Serialize, de};
@@ -132,7 +132,7 @@ impl Meet {
     /// The event replays after every event already in the log, whatever their
     /// platforms.
     #[must_use]
-    pub fn next_event_id(&self, platform: u16) -> EventId {
+    pub fn next_event_id(&self, platform: PlatformNumber) -> EventId {
         let last = self.events.iter().map(|event| event.id.seq).max();
         EventId {
             seq: last.map_or(1, |seq| seq + 1),
@@ -437,13 +437,34 @@ impl<'de> Deserialize<'de> for AgeRange {
     }
 }
 
+/// The number of a platform, starting at 1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct PlatformNumber(NonZeroU16);
+
+impl PlatformNumber {
+    /// Creates a platform number, or returns `None` if `number` is zero.
+    #[must_use]
+    pub const fn new(number: u16) -> Option<Self> {
+        match NonZeroU16::new(number) {
+            Some(number) => Some(Self(number)),
+            None => None,
+        }
+    }
+
+    /// Returns the number.
+    #[must_use]
+    pub const fn get(self) -> u16 {
+        self.0.get()
+    }
+}
+
 /// A group of athletes who lift together.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Flight {
     /// The day of the meet, starting at 1.
     pub day: NonZeroU8,
-    pub platform: u16,
+    pub platform: PlatformNumber,
     pub letter: char,
 }
 

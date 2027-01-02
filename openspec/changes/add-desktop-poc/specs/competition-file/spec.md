@@ -37,8 +37,8 @@ first one, and a meet of more than 7 days.
 
 ### Requirement: Platform number
 
-The meet setup SHALL ask for the platform number of the laptop. Every event
-recorded on that laptop SHALL carry it.
+The meet setup SHALL ask for the platform number of the laptop, starting at 1.
+Every event recorded on that laptop SHALL carry it.
 
 #### Scenario: Second platform
 

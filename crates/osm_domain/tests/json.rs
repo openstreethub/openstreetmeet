@@ -10,8 +10,8 @@ use chrono::NaiveDate;
 use osm_domain::{
     AgeRange, AttemptId, Bodyweight, Color, Declaration, Division, Divisions, Entry, EntryId,
     Event, EventId, EventKind, Flight, Format, Judgment, Lift, Mass, Meet, MeetDays, MeetDetails,
-    NonZeroMass, OrderTieBreak, Override, Plate, PlateStock, RankTieBreak, RankingFormula,
-    RisEdition, Rules, Sex, ShortText, WeightClass, WeightClasses,
+    NonZeroMass, OrderTieBreak, Override, Plate, PlateStock, PlatformNumber, RankTieBreak,
+    RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClass, WeightClasses,
 };
 use serde_json::{Value, json};
 
@@ -47,7 +47,7 @@ fn entry() -> Entry {
         bodyweight: Some(Bodyweight::new(Mass::from_grams(62_450)).unwrap()),
         flight: Some(Flight {
             day: NonZeroU8::MIN,
-            platform: 1,
+            platform: PlatformNumber::new(1).unwrap(),
             letter: 'A',
         }),
     }
@@ -161,7 +161,10 @@ fn meet() -> Meet {
     let mut meet = Meet::new(details(), rules(), vec![entry()], inventory);
     for (seq, kind) in (1..).zip(every_kind_of_event()) {
         meet.record(Event {
-            id: EventId { seq, platform: 1 },
+            id: EventId {
+                seq,
+                platform: PlatformNumber::new(1).unwrap(),
+            },
             timestamp_ms: 1_809_160_200_000,
             kind,
         });
@@ -231,6 +234,12 @@ fn refuses_rules_without_a_division() {
 #[test]
 fn refuses_a_format_without_lifts() {
     assert!(serde_json::from_value::<Format>(json!([])).is_err());
+}
+
+#[test]
+fn refuses_a_platform_number_of_zero() {
+    let id = json!({ "seq": 1, "platform": 0 });
+    assert!(serde_json::from_value::<EventId>(id).is_err());
 }
 
 #[test]

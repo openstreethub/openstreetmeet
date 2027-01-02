@@ -8,8 +8,8 @@ use common::{details, inventory, replay, rules};
 use osm_domain::{
     AppealError, Attempt, AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId,
     EventKind, Flight, Judgment, Lift, LoadCorrectionError, Mass, Meet, NonZeroMass, Override,
-    OverrideError, RuleViolation, Rules, Sex, ShortText, SkipError, WeightClass, proposed_load,
-    validate_appeal, validate_declaration, validate_load_correction, validate_skip,
+    OverrideError, PlatformNumber, RuleViolation, Rules, Sex, ShortText, SkipError, WeightClass,
+    proposed_load, validate_appeal, validate_declaration, validate_load_correction, validate_skip,
 };
 
 const fn attempt(lift: Lift, number: u8) -> AttemptId {
@@ -24,7 +24,10 @@ fn log(kinds: impl IntoIterator<Item = EventKind>) -> Vec<Event> {
     (1..)
         .zip(kinds)
         .map(|(seq, kind)| Event {
-            id: EventId { platform: 1, seq },
+            id: EventId {
+                platform: PlatformNumber::new(1).unwrap(),
+                seq,
+            },
             timestamp_ms: i64::from(seq),
             kind,
         })
@@ -64,7 +67,7 @@ fn applies_judgment_correction() {
             declarations: 1,
             judgment: Some(Judgment::NoLift { reason: None }),
             judged_at: Some(EventId {
-                platform: 1,
+                platform: PlatformNumber::new(1).unwrap(),
                 seq: 2,
             }),
             rejected_appeals: 0,
@@ -266,7 +269,7 @@ fn change_third_squat(rules: &Rules, other_flight: char, grams: u32) -> Result<(
         bodyweight: None,
         flight: Some(Flight {
             day: NonZeroU8::MIN,
-            platform: 1,
+            platform: PlatformNumber::new(1).unwrap(),
             letter,
         }),
     };
@@ -500,7 +503,7 @@ fn contender(id: u32) -> Entry {
         bodyweight: None,
         flight: Some(Flight {
             day: NonZeroU8::MIN,
-            platform: 1,
+            platform: PlatformNumber::new(1).unwrap(),
             letter: 'A',
         }),
     }
@@ -653,7 +656,7 @@ fn keeps_raising_records_of_withdrawn_athlete() {
 fn ignores_records_of_other_categories_and_platforms() {
     let other = contender(2);
     let other_platform = other.flight.map(|flight| Flight {
-        platform: 2,
+        platform: PlatformNumber::new(2).unwrap(),
         ..flight
     });
     for other in [
@@ -1049,7 +1052,7 @@ fn replays_events_after_those_already_in_the_log() {
             (lifting, declared(45_000)),
             (lifting, judged.clone()),
         ] {
-            let id = meet.next_event_id(platform);
+            let id = meet.next_event_id(PlatformNumber::new(platform).unwrap());
             meet.record(Event {
                 id,
                 timestamp_ms: 0,
