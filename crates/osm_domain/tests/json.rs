@@ -193,7 +193,6 @@ fn refuses_unknown_fields_everywhere() {
     }
 }
 
-/// Returns the JSON pointer of every object in a value.
 fn object_paths(value: &Value, path: &str) -> Vec<String> {
     match value {
         Value::Object(fields) => std::iter::once(path.to_owned())

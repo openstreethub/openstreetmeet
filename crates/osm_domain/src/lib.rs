@@ -1,10 +1,7 @@
 //! Domain types and rules for running a streetlifting competition.
 //!
-//! A [`Meet`] and everything in it implement serde's `Serialize` and
-//! `Deserialize`. Their JSON goes into the competition file, so every change to it,
-//! even a new field, needs a new `schema_version` and a migration for the files
-//! people already have. Reading refuses fields it does not know: add
-//! `#[serde(deny_unknown_fields)]` to each new type with named fields.
+//! The competition file stores a [`Meet`] as JSON. When you change one of its
+//! types, add a migration so that existing files still open.
 
 mod event;
 mod loading;
