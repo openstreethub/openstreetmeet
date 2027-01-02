@@ -24,7 +24,8 @@
       with pruning and "open backup"; verify tests for the 5-minute interval,
       no backup when nothing is saved, and the 50-file limit
 - [ ] 2.3 Implement the migration runner, and keep an example file of each schema
-      version in the tests; verify the old-file scenario
+      version in the tests; verify the old-file scenario. Postponed until schema
+      version 2: version 1 can change until the first public release
 - [ ] 2.4 Implement merge of another platform's file, with the list of entries that
       differ; verify the weigh-in-on-the-other-laptop, two-platform,
       same-platform-number, athlete-recorded-on-both-laptops, different-meet,

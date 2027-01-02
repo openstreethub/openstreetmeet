@@ -120,7 +120,7 @@ fn keeps_the_last_saved_meet_when_saving_fails() {
 }
 
 #[test]
-fn records_events_with_the_platform_of_the_laptop() {
+fn records_events_with_the_platform_of_the_session() {
     let folder = TempDir::new().unwrap();
     let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
     let last = meet().events().last().unwrap().id;
@@ -143,6 +143,39 @@ fn records_events_with_the_platform_of_the_laptop() {
         assert_eq!(event.kind, WITHDRAWAL);
         assert!((before..=after).contains(&event.timestamp_ms));
     }
+}
+
+#[test]
+fn changes_the_platform_of_a_copied_file() {
+    let folder = TempDir::new().unwrap();
+    let first = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    let copy = folder.path().join("copy.json");
+    fs::copy(meet_path(&folder), &copy).unwrap();
+    let other_platform = PlatformNumber::new(3).unwrap();
+
+    let mut second = Session::open(&copy).unwrap();
+    second.set_platform(other_platform).unwrap();
+    assert_eq!(second.meet(), first.meet());
+    second.record(WITHDRAWAL).unwrap();
+
+    let opened = Session::open(&copy).unwrap();
+    assert_eq!(opened.platform(), other_platform);
+    assert_eq!(opened.meet_id(), first.meet_id());
+    let (last, earlier) = opened.meet().events().split_last().unwrap();
+    assert_eq!(last.id.platform, other_platform);
+    assert_eq!(earlier, first.meet().events());
+}
+
+#[test]
+fn keeps_the_platform_when_saving_fails() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    fs::create_dir(folder.path().join("lyon.json.tmp")).unwrap();
+
+    let result = session.set_platform(PlatformNumber::new(3).unwrap());
+
+    assert!(matches!(result, Err(SessionError::Io(_))));
+    assert_eq!(session.platform(), PLATFORM);
 }
 
 #[test]

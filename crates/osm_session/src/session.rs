@@ -19,7 +19,7 @@ pub struct Session {
 impl Session {
     /// Creates a competition file for a new meet.
     ///
-    /// `platform` is the platform that this laptop runs.
+    /// The session records events for `platform`.
     ///
     /// # Errors
     ///
@@ -95,14 +95,31 @@ impl Session {
     /// Returns [`SessionError::Io`] if the file cannot be written. The session
     /// then keeps the last saved meet.
     pub fn save(&mut self, meet: Meet) -> Result<(), SessionError> {
-        let file = CompetitionFile::new(self.file.meet_id, self.file.platform, meet);
+        self.write(self.platform(), meet)
+    }
+
+    /// Changes the platform that the session records events for, and saves it.
+    ///
+    /// Call it on a copy of a competition file to run another platform of the same
+    /// meet. Recorded events keep their platform.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SessionError::Io`] if the file cannot be written. The session
+    /// then keeps its platform.
+    pub fn set_platform(&mut self, platform: PlatformNumber) -> Result<(), SessionError> {
+        self.write(platform, self.meet().clone())
+    }
+
+    fn write(&mut self, platform: PlatformNumber, meet: Meet) -> Result<(), SessionError> {
+        let file = CompetitionFile::new(self.meet_id(), platform, meet);
         file::replace(&self.path, &file)?;
         self.file = file;
         self.backup_error = backup::back_up_if_due(&self.path, &self.file, now()).err();
         Ok(())
     }
 
-    /// Records what happened on this laptop's platform and saves the meet.
+    /// Records what happened on the session's platform and saves the meet.
     ///
     /// Check the event against the rules first, for example with
     /// [`validate_declaration`](osm_domain::validate_declaration).
@@ -139,7 +156,7 @@ impl Session {
         self.file.meet_id
     }
 
-    /// Returns the platform that this laptop runs.
+    /// Returns the platform that the session records events for.
     #[must_use]
     pub const fn platform(&self) -> PlatformNumber {
         self.file.platform
