@@ -33,6 +33,7 @@ use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules};
 /// # Ok::<(), MeetStarted>(())
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Meet {
     /// The athletes entered in the meet.
     pub entries: Vec<Entry>,
@@ -216,6 +217,7 @@ impl<'de> Deserialize<'de> for WeightClasses {
 
 /// A group of athletes ranked together, such as Open or Master.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Division {
     pub name: String,
     /// The ages allowed in the division, or `None` if it has no age restriction.
@@ -224,6 +226,7 @@ pub struct Division {
 
 /// A range of ages, in years.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AgeRange {
     /// The minimum age, inclusive.
     pub min: u8,
@@ -242,6 +245,7 @@ impl AgeRange {
 
 /// A group of athletes who lift together.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Flight {
     /// The day of the meet, starting at 1.
     pub day: NonZeroU8,
@@ -251,6 +255,7 @@ pub struct Flight {
 
 /// An athlete's entry in a meet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Entry {
     pub id: EntryId,
     pub name: String,

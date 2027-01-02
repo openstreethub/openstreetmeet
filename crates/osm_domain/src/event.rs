@@ -9,6 +9,7 @@ use crate::{Entry, EntryId, Format, Lift, Mass, Rules};
 
 /// Identifies one attempt of an athlete.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AttemptId {
     pub entry: EntryId,
     pub lift: Lift,
@@ -21,6 +22,7 @@ pub struct AttemptId {
 /// Events replay in id order: by sequence number, then platform. Call
 /// [`Meet::next_event_id`](crate::Meet::next_event_id) to create one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EventId {
     /// A number greater than that of every event in the log when this one was
     /// recorded.
@@ -30,7 +32,7 @@ pub struct EventId {
 
 /// The result of a judged attempt.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Judgment {
     GoodLift,
     NoLift {
@@ -41,6 +43,7 @@ pub enum Judgment {
 
 /// An entry in the log of a meet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Event {
     pub id: EventId,
     /// Milliseconds since the Unix epoch.
@@ -50,6 +53,7 @@ pub struct Event {
 
 /// A load an athlete asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Declaration {
     pub attempt: AttemptId,
     pub load: Mass,
@@ -123,6 +127,7 @@ impl Override {
 impl<'de> Deserialize<'de> for Override {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
         struct Fields {
             official: String,
             reason: String,
@@ -135,7 +140,7 @@ impl<'de> Deserialize<'de> for Override {
 
 /// What happened in an [`Event`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum EventKind {
     /// The athlete declared or changed a load.
     Declared(Declaration),

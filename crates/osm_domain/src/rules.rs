@@ -105,6 +105,7 @@ pub enum RankTieBreak {
 
 /// A value for each competition lift, indexed by [`Lift`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PerLift<T> {
     pub muscle_up: T,
     pub pull: T,
@@ -127,6 +128,7 @@ impl<T> Index<Lift> for PerLift<T> {
 
 /// The loads allowed in a lift.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LiftRules {
     /// The lightest load an athlete may declare.
     pub minimum_opener: Mass,
@@ -142,6 +144,7 @@ pub struct LiftRules {
 
 /// The rules of a meet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Rules {
     /// The lifts contested at the meet.
     pub format: Format,

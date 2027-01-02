@@ -182,3 +182,30 @@ fn sorts_lifts_and_weight_classes_edited_by_hand() {
         WeightClasses::new([66_000, 73_000].map(Mass::from_grams))
     );
 }
+
+#[test]
+fn refuses_unknown_fields_everywhere() {
+    let example: Value = serde_json::from_str(FIXTURE).unwrap();
+    for path in object_paths(&example, "") {
+        let mut edited = example.clone();
+        edited.pointer_mut(&path).unwrap()["added_later"] = Value::Null;
+        assert!(serde_json::from_value::<Meet>(edited).is_err(), "{path}");
+    }
+}
+
+fn object_paths(value: &Value, path: &str) -> Vec<String> {
+    match value {
+        Value::Object(fields) => std::iter::once(path.to_owned())
+            .chain(
+                fields
+                    .iter()
+                    .flat_map(|(name, field)| object_paths(field, &format!("{path}/{name}"))),
+            )
+            .collect(),
+        Value::Array(items) => (0..)
+            .zip(items)
+            .flat_map(|(index, item)| object_paths(item, &format!("{path}/{index}")))
+            .collect(),
+        _ => Vec::new(),
+    }
+}

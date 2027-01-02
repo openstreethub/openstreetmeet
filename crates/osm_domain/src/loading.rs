@@ -8,6 +8,7 @@ use crate::{Lift, Mass};
 
 /// A weight plate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Plate {
     pub weight: Mass,
     pub color: Color,
@@ -15,6 +16,7 @@ pub struct Plate {
 
 /// How many of a plate the meet has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PlateStock {
     pub plate: Plate,
     pub count: usize,
@@ -22,6 +24,7 @@ pub struct PlateStock {
 
 /// The squat bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Bar {
     /// The weight of the bar without collars.
     pub weight: Mass,
@@ -31,6 +34,7 @@ pub struct Bar {
 
 /// The bar and plates available at the meet.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Inventory {
     pub bar: Bar,
     pub plates: Vec<PlateStock>,
@@ -38,6 +42,7 @@ pub struct Inventory {
 
 /// An RGB color.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Color {
     pub red: u8,
     pub green: u8,

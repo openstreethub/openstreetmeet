@@ -70,11 +70,27 @@ the newest backup is 5 minutes old or more; prune to 50. No timer: with no new
 event, nothing changes and nothing is copied.
 
 **File format.**
-`{ "schema_version": N, "meet_id", "platform", "meet", "rules", "entries", "events" }`,
+`{ "schema_version": N, "app_version", "meet_id", "platform", "meet", "rules", "inventory", "entries", "events" }`,
 serialized from core types. No database: a meet is a few thousand events, about
 a megabyte, so rewriting the whole file per event is cheap, and one JSON file
 can be copied to a USB stick, read by hand and merged. Migrations are pure
 functions `vN -> vN+1` on `serde_json::Value`, in `osm_session`.
+
+**File version.** `schema_version` is a single number that goes up with every
+change to the format, including a new field or a new kind of event. It alone
+decides whether the app can open a file. `app_version`, the version of the app that
+last wrote the file, only serves the message that refuses a newer file. Reading
+refuses unknown fields, so a format change that forgot its new number cannot lose
+data. Alternative: semantic versioning, where an older app opens a newer minor
+version; rejected, an older app that ignores a new rule or event shows wrong results
+and erases it on the next save.
+
+**App releases.** A release that only fixes bugs never changes `schema_version`, so
+laptops on 0.5.1 and 0.5.2 can share files. A change to the computed results of an
+existing meet counts as breaking, even when the format stays the same; the
+reference meet of `osm_domain` detects it. Version 1 can still change until the
+first public release. From then on, an example file of each version stays in the
+tests.
 
 **Merge.** Refuse a file with another `meet_id`. Union the logs by `EventId`;
 an id present on both sides with different content means two laptops shared a
@@ -128,10 +144,13 @@ but is not full anonymity, and the app says so.
 before confirm, merge, migration) and on Svelte components with Vitest and
 Testing Library (keyboard judgment, refusal shown, French display). A session or
 component test counts as the integration test a spec scenario needs.
-No end-to-end driver in v1; task 7.1 checks the whole app by hand.
+No end-to-end driver in v1; task 7.2 checks the whole app by hand.
 
 ## Risks / Trade-offs
 
+- [Two laptops run different versions of the app, with no internet at the venue] →
+  The newer app opens and merges the older file, never the reverse. The user guide
+  asks organizers to install the same version on every laptop before the meet.
 - [The OpenStreetlifting import format changes] → Task 6.1 checks an export with
   the OpenStreetlifting importer.
 - [Users put the file on a synced folder (Dropbox, OneDrive) that rewrites it] →

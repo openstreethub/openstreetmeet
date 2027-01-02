@@ -10,8 +10,8 @@ copied to a USB stick, and opens in later versions of the app.
 ### Requirement: One file per competition
 
 A competition SHALL be saved as one JSON file, with no database, holding a meet
-id, the platform number of the laptop, the meet, rules, entries and event log,
-and a schema version number.
+id, the platform number of the laptop, the meet, rules, inventory, entries and
+event log, a schema version number, and the version of the app that last wrote it.
 
 #### Scenario: Open on another laptop
 
@@ -120,6 +120,23 @@ SHALL be refused with a message naming the required app version.
 
 - **WHEN** a file with schema version 1 is opened by an app at version 2
 - **THEN** the meet opens and the original file is kept as a copy
+
+#### Scenario: Newer file
+
+- **WHEN** a file written by app 0.5 with schema version 2 is opened by an app at
+  schema version 1
+- **THEN** the app refuses it, says that it needs version 0.5 or newer, and leaves
+  the file unchanged
+
+### Requirement: Unknown data
+
+The app SHALL refuse to open a file holding a field or an event it does not know,
+rather than ignore it, and SHALL leave the file unchanged.
+
+#### Scenario: Unknown field
+
+- **WHEN** a file has a rule that the app does not know
+- **THEN** the app refuses to open it and the file keeps the rule
 
 ### Requirement: Merge another platform
 
