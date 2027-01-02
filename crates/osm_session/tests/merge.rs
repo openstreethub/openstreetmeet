@@ -2,8 +2,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use osm_domain::{
-    AttemptId, Declaration, Entry, EntryId, EventKind, Flight, Judgment, Lift, Mass, Meet,
-    Override, PlatformNumber, ShortText,
+    AttemptAction, AttemptId, Declaration, Entry, EntryId, EventKind, Flight, Judgment, Lift, Mass,
+    Meet, Override, PlatformNumber, ShortText,
 };
 use osm_session::{MergeError, Session, SessionError};
 use tempfile::TempDir;
@@ -51,17 +51,21 @@ fn attempt(entry: EntryId) -> AttemptId {
 }
 
 fn declared(entry: EntryId, load: u32) -> EventKind {
-    EventKind::Declared(Declaration {
-        attempt: attempt(entry),
-        load: Mass::from_grams(load),
-        targets_record: false,
-    })
+    EventKind::Attempt {
+        id: attempt(entry),
+        action: AttemptAction::Declared(Declaration {
+            load: Mass::from_grams(load),
+            targets_record: false,
+        }),
+    }
 }
 
 fn good_lift(entry: EntryId) -> EventKind {
-    EventKind::Judged {
-        attempt: attempt(entry),
-        judgment: Judgment::GoodLift,
+    EventKind::Attempt {
+        id: attempt(entry),
+        action: AttemptAction::Judged {
+            judgment: Judgment::GoodLift,
+        },
     }
 }
 

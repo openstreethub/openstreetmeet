@@ -159,6 +159,18 @@ pub enum EventKind {
     },
 }
 
+impl EventKind {
+    /// Returns the athlete's entry, or `None` if the event is about the whole meet.
+    #[must_use]
+    pub const fn entry(&self) -> Option<EntryId> {
+        match self {
+            Self::Attempt { id, .. } => Some(id.entry),
+            Self::Athlete { entry, .. } => Some(*entry),
+            Self::RulesChanged { .. } => None,
+        }
+    }
+}
+
 /// What happened to an attempt.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
@@ -211,30 +223,6 @@ pub enum AthleteAction {
     Disqualified { decision: Override },
     /// The officials reversed a disqualification.
     DisqualificationReversed { decision: Override },
-}
-
-impl EventKind {
-    /// Returns the athlete's entry, or `None` if the event is about the whole meet.
-    #[must_use]
-    pub const fn entry(&self) -> Option<EntryId> {
-        match self {
-            Self::Declared(declaration) | Self::DeclarationForced { declaration, .. } => {
-                Some(declaration.attempt.entry)
-            }
-            Self::LoadCorrected { attempt, .. }
-            | Self::AttemptSkipped { attempt }
-            | Self::Judged { attempt, .. }
-            | Self::JudgmentCorrected { attempt, .. }
-            | Self::RetakeGranted { attempt, .. }
-            | Self::Appealed { attempt, .. }
-            | Self::JudgmentOverridden { attempt, .. } => Some(attempt.entry),
-            Self::Withdrawn { entry, .. }
-            | Self::WithdrawalReversed { entry }
-            | Self::Disqualified { entry, .. }
-            | Self::DisqualificationReversed { entry, .. } => Some(*entry),
-            Self::RulesChanged { .. } => None,
-        }
-    }
 }
 
 /// The current state of an attempt.
