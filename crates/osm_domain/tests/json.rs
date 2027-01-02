@@ -8,10 +8,10 @@ use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use osm_domain::{
-    AgeRange, AttemptId, Color, Declaration, Division, Divisions, Entry, EntryId, Event, EventId,
-    EventKind, Flight, Format, Judgment, Lift, Mass, Meet, MeetDays, MeetDetails, NonZeroMass,
-    OrderTieBreak, Override, Plate, PlateStock, RankTieBreak, RankingFormula, RisEdition, Rules,
-    Sex, ShortText, WeightClass, WeightClasses,
+    AgeRange, AttemptId, Bodyweight, Color, Declaration, Division, Divisions, Entry, EntryId,
+    Event, EventId, EventKind, Flight, Format, Judgment, Lift, Mass, Meet, MeetDays, MeetDetails,
+    NonZeroMass, OrderTieBreak, Override, Plate, PlateStock, RankTieBreak, RankingFormula,
+    RisEdition, Rules, Sex, ShortText, WeightClass, WeightClasses,
 };
 use serde_json::{Value, json};
 
@@ -38,13 +38,13 @@ fn details() -> MeetDetails {
 fn entry() -> Entry {
     Entry {
         id: EntryId(1),
-        name: "Camille Dupont".to_owned(),
+        name: text("Camille Dupont"),
         sex: Sex::F,
         date_of_birth: NaiveDate::from_ymd_opt(1998, 4, 23).unwrap(),
         weight_class: WeightClass::UpTo(NonZeroMass::from_grams(63_000).unwrap()),
-        division: "Open".to_owned(),
+        division: text("Open"),
         guest: false,
-        bodyweight: Some(Mass::from_grams(62_450)),
+        bodyweight: Some(Bodyweight::new(Mass::from_grams(62_450)).unwrap()),
         flight: Some(Flight {
             day: NonZeroU8::MIN,
             platform: 1,
@@ -216,6 +216,11 @@ fn refuses_a_plate_without_weight() {
     let color = json!({ "red": 0, "green": 90, "blue": 200 });
     let plate = json!({ "weight": 0, "color": color });
     assert!(serde_json::from_value::<Plate>(plate).is_err());
+}
+
+#[test]
+fn refuses_an_unlikely_bodyweight() {
+    assert!(serde_json::from_value::<Bodyweight>(json!(7_240)).is_err());
 }
 
 #[test]

@@ -24,7 +24,7 @@ pub use event::{
     Judgment, Override, OverrideError,
 };
 pub use loading::{Bar, Color, ImpossibleLoad, Inventory, Plate, PlateStock};
-pub use mass::{Mass, MassError, NonZeroMass};
+pub use mass::{Bodyweight, BodyweightError, Mass, MassError, NonZeroMass};
 pub use meet::{
     AgeRange, AgeRangeError, Division, Divisions, DivisionsError, Entry, EntryError, EntryId,
     Flight, Meet, MeetDays, MeetDaysError, MeetDetails, MeetStarted, Sex, WeightClass,

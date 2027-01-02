@@ -2,8 +2,9 @@ use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use osm_domain::{
-    AttemptId, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight, Judgment, Lift,
-    Mass, NonZeroMass, OrderTieBreak, Override, RankTieBreak, Rules, Sex, WeightClass,
+    AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
+    Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, RankTieBreak, Rules, Sex,
+    ShortText, WeightClass,
 };
 
 use crate::common::rules;
@@ -95,13 +96,13 @@ pub fn reference_meet() -> ReferenceMeet {
     ]
     .map(|(id, name, class_limit, bodyweight, flight)| Entry {
         id,
-        name: name.to_owned(),
+        name: ShortText::new(name).unwrap(),
         sex: Sex::M,
         weight_class: WeightClass::UpTo(NonZeroMass::from_grams(kg(class_limit).grams()).unwrap()),
         date_of_birth: NaiveDate::from_ymd_opt(1995, 6, 15).unwrap(),
-        division: "Open".to_owned(),
+        division: ShortText::new("Open").unwrap(),
         guest: id == HOFFMANN,
-        bodyweight: Some(kg(bodyweight)),
+        bodyweight: Some(Bodyweight::new(kg(bodyweight)).unwrap()),
         flight: Some(flight),
     });
 

@@ -6,9 +6,9 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::rules;
 use osm_domain::{
-    AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId, EventKind, Format,
-    Judgment, Lift, Mass, NonZeroMass, Override, RankTieBreak, Rules, Sex, WeightClass,
-    class_places,
+    AttemptId, AttemptTable, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind,
+    Format, Judgment, Lift, Mass, NonZeroMass, Override, RankTieBreak, Rules, Sex, ShortText,
+    WeightClass, class_places,
 };
 
 const ATHLETE: EntryId = EntryId(1);
@@ -60,13 +60,13 @@ fn log(platform: u16, kinds: impl IntoIterator<Item = EventKind>) -> Vec<Event> 
 fn men_73(id: u32) -> Entry {
     Entry {
         id: EntryId(id),
-        name: format!("Athlete {id}"),
+        name: ShortText::new(&format!("Athlete {id}")).unwrap(),
         sex: Sex::M,
         weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
-        division: "Open".to_owned(),
+        division: ShortText::new("Open").unwrap(),
         guest: false,
-        bodyweight: Some(Mass::from_grams(73_000)),
+        bodyweight: Some(Bodyweight::new(Mass::from_grams(73_000)).unwrap()),
         flight: None,
     }
 }
@@ -204,7 +204,7 @@ fn categories_are_ranked_apart() {
         ..men_73(3)
     };
     let master = Entry {
-        division: "Master".to_owned(),
+        division: ShortText::new("Master").unwrap(),
         ..men_73(4)
     };
     let places = pull_places(&[
@@ -219,7 +219,7 @@ fn categories_are_ranked_apart() {
 
 fn weighed(id: u32, grams: u32) -> Entry {
     Entry {
-        bodyweight: Some(Mass::from_grams(grams)),
+        bodyweight: Some(Bodyweight::new(Mass::from_grams(grams)).unwrap()),
         ..men_73(id)
     }
 }
@@ -275,7 +275,7 @@ fn leaves_guest_unranked() {
 #[test]
 fn leaves_out_of_class_athlete_unranked() {
     let too_heavy = Entry {
-        bodyweight: Some(Mass::from_grams(73_200)),
+        bodyweight: Some(Bodyweight::new(Mass::from_grams(73_200)).unwrap()),
         ..men_73(1)
     };
     let places = pull_places(&[(too_heavy, 60_000), (men_73(2), 55_000)]);
@@ -300,7 +300,7 @@ fn ranks_athlete_weighed_late() {
         bodyweight: None,
         ..men_73(1)
     };
-    late.bodyweight = Some(Mass::from_grams(72_400));
+    late.bodyweight = Some(Bodyweight::new(Mass::from_grams(72_400)).unwrap());
     let places = pull_places(&[(late, 60_000), (men_73(2), 55_000)]);
 
     assert_eq!(places, HashMap::from([(EntryId(1), 1), (EntryId(2), 2)]));

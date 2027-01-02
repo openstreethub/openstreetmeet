@@ -6,7 +6,8 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 use thiserror::Error;
 
 use crate::{
-    AttemptTable, Event, EventId, EventKind, Inventory, Mass, NonZeroMass, Rules, ShortText,
+    AttemptTable, Bodyweight, Event, EventId, EventKind, Inventory, Mass, NonZeroMass, Rules,
+    ShortText,
 };
 
 /// A Streetlifting meet.
@@ -197,7 +198,9 @@ impl MeetDays {
     /// The maximum number of days.
     pub const MAX: i64 = 7;
 
-    /// Creates the days of a meet. Both are the same for a one-day meet.
+    /// Creates the days of a meet.
+    ///
+    /// For a one-day meet, pass the same day twice.
     ///
     /// # Errors
     ///
@@ -449,16 +452,16 @@ pub struct Flight {
 #[serde(deny_unknown_fields)]
 pub struct Entry {
     pub id: EntryId,
-    pub name: String,
+    pub name: ShortText,
     pub sex: Sex,
     pub date_of_birth: NaiveDate,
     pub weight_class: WeightClass,
     /// The name of the athlete's division.
-    pub division: String,
+    pub division: ShortText,
     /// Whether the athlete is a guest, which leaves them unranked in the meet.
     pub guest: bool,
     /// The weigh-in result, or `None` before the weigh-in.
-    pub bodyweight: Option<Mass>,
+    pub bodyweight: Option<Bodyweight>,
     /// The flight the athlete lifts in, or `None` if they have no flight yet.
     pub flight: Option<Flight>,
 }
@@ -471,7 +474,7 @@ impl Entry {
     #[must_use]
     pub fn is_out_of_class(&self, rules: &Rules) -> bool {
         self.bodyweight.is_some_and(|bodyweight| {
-            self.is_too_heavy(bodyweight, rules) || self.is_too_light(bodyweight, rules)
+            self.is_too_heavy(bodyweight.get(), rules) || self.is_too_light(bodyweight.get(), rules)
         })
     }
 
@@ -506,19 +509,26 @@ pub enum EntryError {
     /// The athlete's age is outside the age range of the division.
     #[error("the athlete's age is outside the age range of the division")]
     OutsideAgeRange,
+    /// The athlete was born on or after the first day of the meet.
+    #[error("the date of birth must be before the meet")]
+    NotBornYet,
 }
 
-/// Checks that an athlete may compete in the category they entered.
+/// Checks an athlete's entry against the rules of the meet.
+///
+/// `meet_date` is the first day of the meet.
 ///
 /// # Errors
 ///
-/// Returns an error if the rules do not define the weight class or the division,
-/// or if the division does not accept the athlete's age on `meet_date`.
+/// Returns the first error found.
 pub fn validate_entry(
     entry: &Entry,
     rules: &Rules,
     meet_date: NaiveDate,
 ) -> Result<(), EntryError> {
+    if entry.date_of_birth >= meet_date {
+        return Err(EntryError::NotBornYet);
+    }
     let has_class = rules
         .weight_classes
         .get(&entry.sex)
@@ -531,7 +541,7 @@ pub fn validate_entry(
         .divisions
         .as_slice()
         .iter()
-        .find(|division| division.name.as_str() == entry.division)
+        .find(|division| division.name == entry.division)
         .ok_or(EntryError::UnknownDivision)?;
     let age = meet_date.years_since(entry.date_of_birth);
     let accepts_age = division

@@ -2,10 +2,10 @@ use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use osm_domain::{
-    AttemptId, AttemptTable, Bar, Declaration, Entry, EntryError, EntryId, Event, EventId,
-    EventKind, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, NonZeroMass, OrderTieBreak,
-    RankingFormula, RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass, default_preset,
-    presets, validate_declaration, validate_entry,
+    AttemptId, AttemptTable, Bar, Bodyweight, Declaration, Entry, EntryError, EntryId, Event,
+    EventId, EventKind, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, NonZeroMass,
+    OrderTieBreak, RankingFormula, RisEdition, RuleViolation, Rules, Sex, ShortText, WeightClass,
+    default_preset, presets, validate_declaration, validate_entry,
 };
 
 const fn attempt(lift: Lift, number: u8) -> AttemptId {
@@ -70,13 +70,13 @@ fn fnsl() -> Rules {
 fn weighed(grams: u32) -> Entry {
     Entry {
         id: EntryId(1),
-        name: "Alves".to_owned(),
+        name: ShortText::new("Alves").unwrap(),
         sex: Sex::M,
         date_of_birth: NaiveDate::default(),
         weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
-        division: "Open".to_owned(),
+        division: ShortText::new("Open").unwrap(),
         guest: false,
-        bodyweight: Some(Mass::from_grams(grams)),
+        bodyweight: Some(Bodyweight::new(Mass::from_grams(grams)).unwrap()),
         flight: None,
     }
 }
@@ -194,7 +194,7 @@ fn checks_age_against_fnsl_division() {
     let enter = |division: &str, age| {
         let entry = Entry {
             date_of_birth: NaiveDate::from_ymd_opt(2026 - age, 6, 1).unwrap(),
-            division: division.to_owned(),
+            division: ShortText::new(division).unwrap(),
             ..weighed(70_000)
         };
         validate_entry(&entry, &fnsl(), meet_date)

@@ -14,7 +14,7 @@ use thiserror::Error;
 /// assert_eq!(city.as_str(), "Lyon");
 /// # Ok::<(), osm_domain::ShortTextError>(())
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct ShortText(String);
 
 /// An error returned when a text is not a valid [`ShortText`].

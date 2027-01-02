@@ -1,4 +1,4 @@
-use osm_domain::{Mass, RisEdition, Sex, ris_score};
+use osm_domain::{Bodyweight, Mass, RisEdition, Sex, ris_score};
 use rust_decimal::Decimal;
 
 #[test]
@@ -15,7 +15,7 @@ fn matches_published_worlds_2023_scores() {
 
     for (sex, bodyweight, total, score) in published {
         let computed = ris_score(
-            Mass::from_grams(bodyweight),
+            Bodyweight::new(Mass::from_grams(bodyweight)).unwrap(),
             Mass::from_grams(total),
             sex,
             RisEdition::V2024,
@@ -30,7 +30,7 @@ fn matches_published_worlds_2023_scores() {
 #[test]
 fn scores_with_2026_constants() {
     let score = ris_score(
-        Mass::from_grams(73_000),
+        Bodyweight::new(Mass::from_grams(73_000)).unwrap(),
         Mass::from_grams(494_000),
         Sex::M,
         RisEdition::V2026,
@@ -42,7 +42,7 @@ fn scores_with_2026_constants() {
 #[test]
 fn gives_no_score_to_mx_athlete() {
     let score = ris_score(
-        Mass::from_grams(73_000),
+        Bodyweight::new(Mass::from_grams(73_000)).unwrap(),
         Mass::from_grams(494_000),
         Sex::Mx,
         RisEdition::CURRENT,

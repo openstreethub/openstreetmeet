@@ -5,9 +5,9 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use common::{replay, rules};
 use osm_domain::{
-    AttemptId, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight, Judgment, Lift,
-    Mass, NonZeroMass, OrderTieBreak, Override, Rules, Sex, WeightClass, current_attempt,
-    lifting_order,
+    AttemptId, Bodyweight, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
+    Judgment, Lift, Mass, NonZeroMass, OrderTieBreak, Override, Rules, Sex, ShortText, WeightClass,
+    current_attempt, lifting_order,
 };
 
 const A: EntryId = EntryId(1);
@@ -47,13 +47,13 @@ const fn judged(attempt: AttemptId, judgment: Judgment) -> EventKind {
 fn entry(id: EntryId, name: &str, bodyweight: f64) -> Entry {
     Entry {
         id,
-        name: name.to_owned(),
+        name: ShortText::new(name).unwrap(),
         sex: Sex::M,
         weight_class: WeightClass::UpTo(NonZeroMass::from_grams(73_000).unwrap()),
         date_of_birth: NaiveDate::default(),
-        division: "Open".to_owned(),
+        division: ShortText::new("Open").unwrap(),
         guest: false,
-        bodyweight: Some(Mass::from_kg(bodyweight).unwrap()),
+        bodyweight: Some(Bodyweight::new(Mass::from_kg(bodyweight).unwrap()).unwrap()),
         flight: Some(FLIGHT),
     }
 }

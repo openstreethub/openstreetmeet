@@ -2,7 +2,7 @@ use std::iter::Sum;
 use std::num::NonZeroU32;
 use std::ops::Add;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de};
 use thiserror::Error;
 
 const GRAMS_PER_KG: f64 = 1000.0;
@@ -108,6 +108,63 @@ impl NonZeroMass {
     }
 }
 
+/// An athlete's bodyweight, between [`MIN`](Self::MIN) and [`MAX`](Self::MAX).
+///
+/// # Examples
+///
+/// ```
+/// use osm_domain::{Bodyweight, Mass};
+///
+/// assert!(Bodyweight::new(Mass::from_kg(72.4)?).is_ok());
+/// assert!(Bodyweight::new(Mass::from_kg(724.0)?).is_err());
+/// # Ok::<(), osm_domain::MassError>(())
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+pub struct Bodyweight(Mass);
+
+/// An error returned when a mass is not a valid [`Bodyweight`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error(
+    "the bodyweight must be between {} and {} kg",
+    Bodyweight::MIN.kg(),
+    Bodyweight::MAX.kg()
+)]
+pub struct BodyweightError;
+
+impl Bodyweight {
+    /// The lightest bodyweight accepted.
+    pub const MIN: Mass = Mass::from_grams(20_000);
+
+    /// The heaviest bodyweight accepted.
+    pub const MAX: Mass = Mass::from_grams(300_000);
+
+    /// Creates a bodyweight.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `mass` is below [`MIN`](Self::MIN) or above
+    /// [`MAX`](Self::MAX).
+    pub fn new(mass: Mass) -> Result<Self, BodyweightError> {
+        if (Self::MIN..=Self::MAX).contains(&mass) {
+            Ok(Self(mass))
+        } else {
+            Err(BodyweightError)
+        }
+    }
+
+    /// Returns the bodyweight as a [`Mass`].
+    #[must_use]
+    pub const fn get(self) -> Mass {
+        self.0
+    }
+}
+
+impl<'de> Deserialize<'de> for Bodyweight {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::new(Mass::deserialize(deserializer)?).map_err(de::Error::custom)
+    }
+}
+
 impl Add for Mass {
     type Output = Self;
 
@@ -155,6 +212,27 @@ mod tests {
         let [light, heavy] = [20_000, 25_000].map(Mass::from_grams);
         assert_eq!(heavy.checked_sub(light), Some(Mass::from_grams(5_000)));
         assert_eq!(light.checked_sub(heavy), None);
+    }
+
+    #[test]
+    fn bodyweight_outside_the_limits_is_refused() {
+        for grams in [20_000, 72_400, 300_000] {
+            assert!(Bodyweight::new(Mass::from_grams(grams)).is_ok());
+        }
+        for grams in [0, 7_240, 19_999, 300_001, 724_000] {
+            assert_eq!(
+                Bodyweight::new(Mass::from_grams(grams)),
+                Err(BodyweightError)
+            );
+        }
+    }
+
+    #[test]
+    fn bodyweight_error_names_the_limits() {
+        assert_eq!(
+            BodyweightError.to_string(),
+            "the bodyweight must be between 20 and 300 kg"
+        );
     }
 
     #[test]
