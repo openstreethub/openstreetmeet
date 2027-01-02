@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use osm_domain::{EntryId, EventId, EventKind, Meet, PlatformNumber, ShortText};
-use osm_session::{Session, SessionError};
+use osm_session::{Backup, Session, SessionError};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -252,4 +252,111 @@ fn reports_a_missing_file() {
     let folder = TempDir::new().unwrap();
     let result = Session::open(meet_path(&folder));
     assert!(matches!(result, Err(SessionError::Io(_))));
+}
+
+/// Creates a competition file with one backup, then damages the file.
+fn damaged_file(folder: &TempDir) -> Session {
+    let mut session = Session::create(meet_path(folder), PLATFORM, meet()).unwrap();
+    session.save(renamed("Open de Paris")).unwrap();
+    fs::write(meet_path(folder), "damaged").unwrap();
+    session
+}
+
+fn replaced_files(folder: &TempDir) -> Vec<PathBuf> {
+    fs::read_dir(folder.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.to_str().unwrap().contains("lyon.replaced-"))
+        .collect()
+}
+
+#[test]
+fn restores_the_newest_backup_of_a_damaged_file() {
+    let folder = TempDir::new().unwrap();
+    let before = damaged_file(&folder);
+    assert!(Session::open(meet_path(&folder)).is_err());
+
+    let backups = Session::backups(meet_path(&folder)).unwrap();
+    let restored = Session::restore(&backups[0]).unwrap();
+
+    assert_eq!(restored.meet(), &renamed("Open de Paris"));
+    assert_eq!(restored.meet_id(), before.meet_id());
+    assert_eq!(restored.platform(), PLATFORM);
+    let opened = Session::open(meet_path(&folder)).unwrap();
+    assert_eq!(opened.meet(), restored.meet());
+    let replaced = replaced_files(&folder);
+    assert_eq!(replaced.len(), 1);
+    assert_eq!(fs::read(&replaced[0]).unwrap(), b"damaged");
+}
+
+#[test]
+fn restores_a_backup_of_a_missing_file() {
+    let folder = TempDir::new().unwrap();
+    damaged_file(&folder);
+    fs::remove_file(meet_path(&folder)).unwrap();
+
+    let backups = Session::backups(meet_path(&folder)).unwrap();
+    Session::restore(&backups[0]).unwrap();
+
+    Session::open(meet_path(&folder)).unwrap();
+    assert_eq!(replaced_files(&folder), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn lists_backups_newest_first() {
+    let folder = TempDir::new().unwrap();
+    assert_eq!(
+        Session::backups(meet_path(&folder)).unwrap(),
+        Vec::<Backup>::new()
+    );
+
+    let backups = folder.path().join("lyon.backups");
+    fs::create_dir(&backups).unwrap();
+    for hour in ["08", "10", "09"] {
+        fs::write(backups.join(format!("2027-05-15T{hour}-30-00Z.json")), "").unwrap();
+    }
+
+    let times = Session::backups(meet_path(&folder))
+        .unwrap()
+        .iter()
+        .map(|backup| backup.time().to_rfc3339())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        times,
+        [
+            "2027-05-15T10:30:00+00:00",
+            "2027-05-15T09:30:00+00:00",
+            "2027-05-15T08:30:00+00:00",
+        ]
+    );
+}
+
+#[test]
+fn changes_nothing_when_the_backup_is_damaged_too() {
+    let folder = TempDir::new().unwrap();
+    damaged_file(&folder);
+    for entry in fs::read_dir(folder.path().join("lyon.backups")).unwrap() {
+        fs::write(entry.unwrap().path(), "damaged too").unwrap();
+    }
+
+    let backups = Session::backups(meet_path(&folder)).unwrap();
+    let result = Session::restore(&backups[0]);
+
+    assert!(matches!(result, Err(SessionError::Invalid(_))));
+    assert_eq!(fs::read(meet_path(&folder)).unwrap(), b"damaged");
+    assert_eq!(replaced_files(&folder), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn puts_the_file_back_when_restoring_fails() {
+    let folder = TempDir::new().unwrap();
+    damaged_file(&folder);
+    fs::create_dir(folder.path().join("lyon.json.tmp")).unwrap();
+
+    let backups = Session::backups(meet_path(&folder)).unwrap();
+    let result = Session::restore(&backups[0]);
+
+    assert!(matches!(result, Err(SessionError::Io(_))));
+    assert_eq!(fs::read(meet_path(&folder)).unwrap(), b"damaged");
+    assert_eq!(replaced_files(&folder), Vec::<PathBuf>::new());
 }

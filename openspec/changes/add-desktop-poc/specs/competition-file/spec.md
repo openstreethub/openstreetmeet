@@ -82,6 +82,7 @@ SHALL keep the newest 50 backups. When nothing is saved, no backup is made.
 
 - **WHEN** the competition file is corrupted
 - **THEN** the user can open the most recent backup from the app
+- **AND** the corrupted file is kept under another name
 
 ### Requirement: One window per file
 
