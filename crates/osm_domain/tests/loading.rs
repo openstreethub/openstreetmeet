@@ -1,6 +1,19 @@
+use chrono::NaiveDate;
 use osm_domain::{
-    Bar, Color, ImpossibleLoad, Inventory, Lift, Mass, Meet, Plate, PlateStock, default_preset,
+    Bar, Color, ImpossibleLoad, Inventory, Lift, Mass, Meet, MeetDays, MeetDetails, Plate,
+    PlateStock, ShortText, default_preset,
 };
+
+fn details() -> MeetDetails {
+    let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
+    MeetDetails {
+        name: ShortText::new("Open de Lyon").unwrap(),
+        days: MeetDays::new(day, day).unwrap(),
+        city: None,
+        country: None,
+        federation: None,
+    }
+}
 
 fn inventory<const N: usize>(plates: [(i32, usize); N]) -> Inventory {
     let plates = plates.map(|(grams, count)| PlateStock {
@@ -134,7 +147,7 @@ fn proposes_no_load_below_empty_bar() {
 #[test]
 fn shows_plate_weights_in_pounds() {
     let inventory = inventory([(20_000, 2)]);
-    let meet = Meet::new(default_preset().rules, Vec::new(), inventory);
+    let meet = Meet::new(details(), default_preset().rules, Vec::new(), inventory);
 
     let weight = meet.inventory.plates[0].plate.weight;
     assert_eq!(weight, Mass::from_grams(20_000));

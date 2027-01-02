@@ -1,18 +1,31 @@
 use std::collections::HashMap;
 use std::num::NonZeroU8;
 
+use chrono::NaiveDate;
 use osm_domain::{
     AttemptTable, Bar, Division, Entry, Event, Format, Inventory, Lift, LiftRules, Mass, Meet,
-    PerLift, RankingFormula, Rules, Sex, WeightClasses,
+    MeetDays, MeetDetails, PerLift, RankingFormula, Rules, Sex, ShortText, WeightClasses,
 };
 
 /// Returns the attempts of a meet after the given events.
 pub fn replay(entries: &[Entry], rules: &Rules, events: &[Event]) -> AttemptTable {
-    let mut meet = Meet::new(rules.clone(), entries.to_vec(), inventory());
+    let mut meet = Meet::new(details(), rules.clone(), entries.to_vec(), inventory());
     for event in events {
         meet.record(event.clone());
     }
     meet.attempts()
+}
+
+/// Returns the details of a one-day meet.
+pub fn details() -> MeetDetails {
+    let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
+    MeetDetails {
+        name: ShortText::new("Open de Lyon").unwrap(),
+        days: MeetDays::new(day, day).unwrap(),
+        city: None,
+        country: None,
+        federation: None,
+    }
 }
 
 /// Returns a 25 kg bar, collars included, without plates.

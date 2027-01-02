@@ -1,4 +1,11 @@
 {
+  "details": {
+    "name": "Open de Lyon",
+    "days": { "first": "2027-05-15", "last": "2027-05-16" },
+    "city": "Lyon",
+    "country": "France",
+    "federation": null
+  },
   "entries": [
     {
       "id": 1,

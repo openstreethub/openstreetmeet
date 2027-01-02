@@ -1,21 +1,30 @@
 use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de};
 use thiserror::Error;
 
-use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules};
+use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules, ShortText};
 
-/// A meet: its rules, its entries, its inventory and the log of what happened.
+/// A Streetlifting meet.
 ///
-/// The log is append-only. To fix a mistake, record an
+/// The log of events is append-only. To fix a mistake, record an
 /// [`EventKind::LoadCorrected`] or [`EventKind::JudgmentCorrected`].
 ///
 /// # Examples
 ///
 /// ```
-/// use osm_domain::{Bar, Inventory, Mass, Meet, MeetStarted, default_preset};
+/// use chrono::NaiveDate;
+/// use osm_domain::{Bar, Inventory, Mass, Meet, MeetDays, MeetDetails, ShortText, default_preset};
 ///
+/// let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
+/// let details = MeetDetails {
+///     name: ShortText::new("Open de Lyon")?,
+///     days: MeetDays::new(day, day)?,
+///     city: None,
+///     country: None,
+///     federation: None,
+/// };
 /// let inventory = Inventory {
 ///     bar: Bar {
 ///         weight: Mass::from_grams(20_000),
@@ -23,18 +32,20 @@ use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules};
 ///     },
 ///     plates: Vec::new(),
 /// };
-/// let mut meet = Meet::new(default_preset().rules, Vec::new(), inventory);
+/// let mut meet = Meet::new(details, default_preset().rules, Vec::new(), inventory);
 ///
 /// let mut rules = meet.rules().clone();
 /// rules.appeals_per_athlete = 2;
 /// meet.set_rules(rules)?;
 ///
 /// assert_eq!(meet.rules().appeals_per_athlete, 2);
-/// # Ok::<(), MeetStarted>(())
+/// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Meet {
+    /// General information about the meet.
+    pub details: MeetDetails,
     /// The athletes entered in the meet.
     pub entries: Vec<Entry>,
     /// The bar and plates used to load the lifts.
@@ -47,8 +58,14 @@ pub struct Meet {
 impl Meet {
     /// Creates a meet with an empty log.
     #[must_use]
-    pub const fn new(rules: Rules, entries: Vec<Entry>, inventory: Inventory) -> Self {
+    pub const fn new(
+        details: MeetDetails,
+        rules: Rules,
+        entries: Vec<Entry>,
+        inventory: Inventory,
+    ) -> Self {
         Self {
+            details,
             entries,
             inventory,
             initial_rules: rules,
@@ -140,6 +157,83 @@ impl Meet {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 #[error("the meet has started: rule changes must be recorded")]
 pub struct MeetStarted;
+
+/// General information about a meet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MeetDetails {
+    pub name: ShortText,
+    pub days: MeetDays,
+    pub city: Option<ShortText>,
+    pub country: Option<ShortText>,
+    /// The federation that organizes the meet.
+    pub federation: Option<ShortText>,
+}
+
+/// The days of a meet, from the first to the last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct MeetDays {
+    first: NaiveDate,
+    last: NaiveDate,
+}
+
+/// An error returned when creating [`MeetDays`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum MeetDaysError {
+    /// The last day is before the first one.
+    #[error("the last day of the meet is before the first one")]
+    EndsBeforeStart,
+    /// The meet lasts more than [`MeetDays::MAX`] days.
+    #[error("the meet lasts more than {} days", MeetDays::MAX)]
+    TooLong,
+}
+
+impl MeetDays {
+    /// The maximum number of days.
+    pub const MAX: i64 = 7;
+
+    /// Creates the days of a meet. Both are the same for a one-day meet.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the last day is before the first one or if the meet
+    /// is too long.
+    pub fn new(first: NaiveDate, last: NaiveDate) -> Result<Self, MeetDaysError> {
+        if last < first {
+            return Err(MeetDaysError::EndsBeforeStart);
+        }
+        if (last - first).num_days() >= Self::MAX {
+            return Err(MeetDaysError::TooLong);
+        }
+        Ok(Self { first, last })
+    }
+
+    /// Returns the first day.
+    #[must_use]
+    pub const fn first(self) -> NaiveDate {
+        self.first
+    }
+
+    /// Returns the last day.
+    #[must_use]
+    pub const fn last(self) -> NaiveDate {
+        self.last
+    }
+}
+
+impl<'de> Deserialize<'de> for MeetDays {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Fields {
+            first: NaiveDate,
+            last: NaiveDate,
+        }
+
+        let Fields { first, last } = Fields::deserialize(deserializer)?;
+        Self::new(first, last).map_err(de::Error::custom)
+    }
+}
 
 /// Identifies an athlete's entry in a meet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

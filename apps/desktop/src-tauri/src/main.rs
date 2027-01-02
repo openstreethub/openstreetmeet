@@ -1,4 +1,4 @@
-//! Desktop app for running a streetlifting competition.
+//! Desktop app for running a Streetlifting competition.
 //!
 //! This crate opens the window and provides the commands that the UI in
 //! `apps/desktop/src` calls. See [`osm_domain`] for the domain logic.

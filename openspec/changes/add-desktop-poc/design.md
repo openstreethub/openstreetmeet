@@ -70,8 +70,9 @@ the newest backup is 5 minutes old or more; prune to 50. No timer: with no new
 event, nothing changes and nothing is copied.
 
 **File format.**
-`{ "schema_version": N, "app_version", "meet_id", "platform", "meet", "rules", "inventory", "entries", "events" }`,
-serialized from core types. No database: a meet is a few thousand events, about
+`{ "schema_version": N, "app_version", "meet_id", "platform", "meet" }`, where
+`meet` is the `Meet` of `osm_domain`: its details, rules, inventory, entries and
+events. No database: a meet is a few thousand events, about
 a megabyte, so rewriting the whole file per event is cheap, and one JSON file
 can be copied to a USB stick, read by hand and merged. Migrations are pure
 functions `vN -> vN+1` on `serde_json::Value`, in `osm_session`.

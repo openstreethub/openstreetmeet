@@ -1,4 +1,4 @@
-//! Domain types and rules for running a streetlifting competition.
+//! Domain types and rules for running a Streetlifting competition.
 //!
 //! The competition file stores a [`Meet`] as JSON. When you change one of its
 //! types, add a migration so that existing files still open.
@@ -14,6 +14,7 @@ mod ranking;
 mod record;
 mod ris;
 mod rules;
+mod text;
 mod validate;
 
 pub use osl_domain::ris::Edition as RisEdition;
@@ -25,8 +26,8 @@ pub use event::{
 pub use loading::{Bar, Color, ImpossibleLoad, Inventory, Plate, PlateStock};
 pub use mass::{Mass, MassError};
 pub use meet::{
-    AgeRange, Division, Entry, EntryError, EntryId, Flight, Meet, MeetStarted, Sex, WeightClass,
-    WeightClasses, validate_entry,
+    AgeRange, Division, Entry, EntryError, EntryId, Flight, Meet, MeetDays, MeetDaysError,
+    MeetDetails, MeetStarted, Sex, WeightClass, WeightClasses, validate_entry,
 };
 pub use order::{current_attempt, lifting_order};
 pub use presets::{Preset, default_preset, presets};
@@ -36,6 +37,7 @@ pub use ris::ris_score;
 pub use rules::{
     Format, Lift, LiftRules, OrderTieBreak, PerLift, RankTieBreak, RankingFormula, Rules,
 };
+pub use text::{ShortText, ShortTextError};
 pub use validate::{
     AppealError, LoadCorrectionError, RuleViolation, RulesError, SkipError, validate_appeal,
     validate_declaration, validate_load_correction, validate_rules, validate_skip,
