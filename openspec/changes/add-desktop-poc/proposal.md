@@ -6,7 +6,7 @@ The `osm_domain` crate (change `add-core-domain`) computes everything but cannot
 meet: volunteers need a window to set up the competition, register and weigh
 athletes, run the scoring table and export results, with no internet and no data
 loss. This change delivers phase 1 of the roadmap: a single-platform meet run
-end to end on one laptop.
+end to end on one computer.
 
 ## What Changes
 
@@ -21,7 +21,7 @@ end to end on one laptop.
   setup heights, flights), scoring table with a preview of the next flight,
   results.
 - Merge of another platform's competition file by event log, refused on a
-  platform number clash, a different meet, or an athlete recorded on both laptops.
+  platform number clash, a different meet, or an athlete recorded in both files.
 - Results export, if the organizer agrees, as a zip of the files
   OpenStreetlifting imports, sent by email. The app never uploads anything. An
   athlete can refuse to have their name published.

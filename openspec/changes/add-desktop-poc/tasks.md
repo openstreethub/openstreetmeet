@@ -27,14 +27,14 @@
       version in the tests; verify the old-file scenario. Postponed until schema
       version 2: version 1 can change until the first public release
 - [ ] 2.4 Implement merge of another platform's file, with the list of entries that
-      differ; verify the weigh-in-on-the-other-laptop, two-platform,
-      same-platform-number, athlete-recorded-on-both-laptops, different-meet,
-      bodyweight-corrected-on-one-laptop and athlete-moved-to-another-platform
+      differ; verify the weigh-in-on-the-other-computer, two-platform,
+      same-platform-number, athlete-recorded-in-both-files, different-meet,
+      bodyweight-corrected-in-one-file and athlete-moved-to-another-platform
       scenarios
 - [ ] 2.5 Lock the open file, after studying the lock on the three systems;
       verify the file-already-open, open-still-refused-after-a-save and
       reopen-after-a-crash scenarios on Windows, macOS and Linux
-- [ ] 2.6 Copy backups to a second folder; verify the laptop-lost and
+- [ ] 2.6 Copy backups to a second folder; verify the computer-lost and
       USB-stick-unplugged scenarios
 
 ## 3. Setup and registration
@@ -63,9 +63,9 @@
 ## 5. Scoring table
 
 - [ ] 5.1 Build the scoring table (current lifter, plates, next lifters,
-      keyboard declare and judge, no lift reasons), for the laptop's platform only;
-      verify the after-judgment, keyboard, typed-reason,
-      athlete-of-another-platform and laptop-of-platform-2-breaks scenarios
+      keyboard declare and judge, no lift reasons), for the session's platform
+      only; verify the after-judgment, keyboard, typed-reason,
+      athlete-of-another-platform and computer-of-platform-2-breaks scenarios
 - [ ] 5.2 Show refusals with the translated rule and the head-judge override
       with name and reason; verify the refused-jump scenario
 - [ ] 5.3 Add corrections, retakes, appeals with appeals left, jury overrides,
@@ -95,7 +95,7 @@
 ## 7. User guide and dry run
 
 - [ ] 7.1 Write the user guide, which asks for the same version of the app on every
-      laptop; verify that a volunteer can prepare a two-platform meet with it
+      computer; verify that a volunteer can prepare a two-platform meet with it
 - [ ] 7.2 Run the reference mock competition end to end on Windows with the
       network off; verify results match the `osm_domain` reference fixture
 

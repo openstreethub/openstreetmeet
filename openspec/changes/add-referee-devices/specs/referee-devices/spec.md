@@ -51,7 +51,7 @@ their vote until the last vote is in.
 ### Requirement: Votes for the current attempt only
 
 A vote SHALL count only for the attempt that was on the referee's screen. The
-laptop SHALL refuse a vote that arrives once that attempt is no longer current or
+app SHALL refuse a vote that arrives once that attempt is no longer current or
 is already judged, unless the table asked for a new vote on it.
 
 #### Scenario: Late vote

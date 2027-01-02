@@ -21,7 +21,7 @@ A failed or damaged download SHALL keep the previous archive.
 #### Scenario: Results not kept
 
 - **WHEN** a download is finished
-- **THEN** the laptop holds no attempt and no bodyweight from the archive
+- **THEN** the computer holds no attempt and no bodyweight from the archive
 
 #### Scenario: Athlete removed from OpenStreetlifting
 
@@ -36,7 +36,8 @@ search SHALL say that it needs a connection.
 
 #### Scenario: Registration at the venue
 
-- **WHEN** the laptop is offline with an archive and the user searches "clement"
+- **WHEN** the computer is offline with an archive and the user searches
+  "clement"
 - **THEN** athletes named "Clément" are found and can be linked
 
 ### Requirement: Old archive
@@ -47,7 +48,7 @@ working.
 
 #### Scenario: Archive of last season
 
-- **WHEN** the laptop is offline with an archive 45 days old
+- **WHEN** the computer is offline with an archive 45 days old
 - **THEN** the search works and shows a warning with the date of the archive
 
 ### Requirement: Archive kept apart from the meet
@@ -57,5 +58,5 @@ the data of its own linked athlete.
 
 #### Scenario: Meet file opened elsewhere
 
-- **WHEN** the competition file is opened on a laptop without the archive
+- **WHEN** the competition file is opened on a computer without the archive
 - **THEN** the meet opens with its linked athletes

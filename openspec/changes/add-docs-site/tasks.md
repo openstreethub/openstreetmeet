@@ -36,7 +36,7 @@ Each chapter needs its screens from `add-desktop-poc`, in English and French.
 - [ ] 3.3 Write the two platforms chapter; verify by merging two files as
       described
 - [ ] 3.4 Write the backup and recovery chapter and link it from the home page;
-      verify the laptop-lost-during-the-meet scenario on a second computer
+      verify the computer-lost-during-the-meet scenario on a second computer
 
 ## 4. After the meet
 

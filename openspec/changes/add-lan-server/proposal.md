@@ -2,15 +2,15 @@
 
 ## Why
 
-One laptop with one screen is not enough on a busy platform: the speaker, the
+One computer with one screen is not enough on a busy platform: the speaker, the
 loaders and the warm-up room each need their own view, and referees need devices
 to vote. Venues often have no internet and no usable Wi-Fi.
 
 ## What Changes
 
-- The laptop can serve web pages to devices on the local network. Nothing is
+- The app can serve web pages to devices on the local network. Nothing is
   installed on them, and no internet is needed.
-- Only the laptop writes the competition file. Devices send requests; the laptop
+- Only the app writes the competition file. Devices send requests; the app
   checks them, saves, then updates every screen.
 - Devices join with a code for one role. The table approves every device that can
   send something, and can remove any device.
@@ -21,8 +21,8 @@ to vote. Venues often have no internet and no usable Wi-Fi.
 
 Out of scope: referee devices, athlete tablets and the stream overlay, which are
 separate changes; access from the internet; live merging of two platforms, which
-stays a file merge; encrypted pages (HTTPS); a second laptop that receives every
-event to take over.
+stays a file merge; encrypted pages (HTTPS); a second computer that receives
+every event to take over.
 
 ## Capabilities
 
@@ -39,16 +39,17 @@ None.
 
 ## Decisions
 
-- **Nothing to buy.** One laptop and one projector run the whole meet. A phone
+- **Nothing to buy.** One computer and one projector run the whole meet. A phone
   hotspot is the first choice for other devices, since it needs no equipment and is
   private. The Wi-Fi of the venue works when it lets devices reach each other and
   strangers do not have its password. A router is only a tip for large meets.
-- **No HTTPS.** A laptop without a public name can only offer a self-signed
+- **No HTTPS.** A computer without a public name can only offer a self-signed
   certificate, which makes every phone show a security warning. The password of the
   network protects the traffic instead. As a consequence, browsers do not let the
   pages keep the screen awake or use the camera.
-- **No live copy on a second laptop.** The second backup folder limits the loss. A
-  live copy must stop two laptops from writing at once, which needs its own change.
+- **No live copy on a second computer.** The second backup folder limits the
+  loss. A live copy must stop two computers from writing at once, which needs
+  its own change.
 
 ## Open Questions
 

@@ -7,7 +7,7 @@ result by hand on top of the video.
 
 ## What Changes
 
-- The laptop serves a transparent page that OBS adds as a browser source.
+- The app serves a transparent page that OBS adds as a browser source.
 - The page has parts that can each be shown or hidden: current attempt, result,
   standings, next lifters.
 - The organizer can choose a main color and add a logo.
@@ -28,5 +28,5 @@ None.
 
 ## Impact
 
-- Depends on `add-lan-server`. OBS can run on the laptop or on another computer of
-  the network.
+- Depends on `add-lan-server`. OBS can run on the same computer as the app
+  or on another one of the network.

@@ -42,11 +42,11 @@ server would then depend on the desktop app.
 the file, then returns the recomputed view state. The UI shows success only after
 the write returns, which gives the "save on every event" requirement.
 
-**One platform per scoring table.** The Rust commands of the scoring table compare
-the platform of the athlete's flight with the one of the laptop, so the UI cannot
-bypass the check. Setup and weigh-in have no such check: one desk often weighs in
-every platform. Alternative: weigh in each platform on its own laptop; rejected, it
-forces one desk per platform.
+**One platform per scoring table.** The Rust commands of the scoring table
+compare the platform of the athlete's flight with the one of the session, so the
+UI cannot bypass the check. Setup and weigh-in have no such check: one desk
+often weighs in every platform. Alternative: weigh in each platform on its own
+computer; rejected, it forces one desk per platform.
 
 **Atomic write.** Write `<file>.tmp`, `fsync`, rename over the file, `fsync` the
 directory. `rename` replaces atomically on POSIX and, through Rust's
@@ -60,7 +60,7 @@ when the process ends, so a crash leaves at most an unlocked file. Alternative: 
 lock file whose mere presence means "open"; rejected, a crash would block the
 meet. To study at task 2.5: `std::fs::File::try_lock` on the three systems, and
 paths reaching the same file by a link. The lock does not cover a copy opened on
-another laptop; the merge refuses the conflicting events.
+another computer; the merge refuses the conflicting events.
 
 **Second backup folder.** Copied outside the write path, one copy at a time,
 always of the newest backup, so a slow USB stick never delays a judgment.
@@ -90,34 +90,34 @@ data. Alternative: semantic versioning, where an older app opens a newer minor
 version; rejected, an older app that ignores a new rule or event shows wrong results
 and erases it on the next save.
 
-**App releases.** A release that only fixes bugs never changes `schema_version`, so
-laptops on 0.5.1 and 0.5.2 can share files. A change to the computed results of an
-existing meet counts as breaking, even when the format stays the same; the
-reference meet of `osm_domain` detects it. Version 1 can still change until the
-first public release. From then on, an example file of each version stays in the
-tests.
+**App releases.** A release that only fixes bugs never changes `schema_version`,
+so computers on 0.5.1 and 0.5.2 can share files. A change to the computed
+results of an existing meet counts as breaking, even when the format stays the
+same; the reference meet of `osm_domain` detects it. Version 1 can still change
+until the first public release. From then on, an example file of each version
+stays in the tests.
 
 **Merge.** Refuse a file with another `meet_id`. Union the logs by `EventId`;
-an id present on both sides with different content means two laptops shared a
+an id present on both sides with different content means two sessions shared a
 platform number, so refuse the whole merge, name the platform, and leave both
 files unchanged.
 An athlete with events that only the first file holds and others that only the
-second holds was recorded on both laptops at once, so refuse and name them.
+second holds was recorded in both files at once, so refuse and name them.
 Alternative: let the user pick a platform per athlete; rejected for now, it needs a
 screen and an event to record the choice.
 
 **Entries that differ.** Bodyweight and flight are not in the log, so nothing says
-which value is newer. An athlete lifts on one platform, whose laptop is the one
+which value is newer. An athlete lifts on one platform, whose session is the one
 that needs the right data, so its version wins, after the user has seen the list.
 Alternative: record each change of an entry as an event; more exact, and the better
 choice if the list proves long in practice, but it adds an event for every field.
 
 **Replay order.** A new event takes a `seq` one above the highest `seq` in the
 file, from any platform, and events replay by `seq`, then platform. An event then
-always follows those its laptop had already seen, without trusting clocks (a
+always follows those its session had already seen, without trusting clocks (a
 Lamport clock). Events recorded apart keep an arbitrary but fixed order, which the
 refusal above makes harmless for attempts. Alternative: sort by timestamp;
-rejected, laptop clocks drift.
+rejected, computer clocks drift.
 
 **Translations.** Copy OpenStreetlifting's i18n module approach: typed TS
 dictionaries whose keys are the English texts. Core `RuleViolation` variants map
@@ -153,15 +153,16 @@ No end-to-end driver in v1; task 7.2 checks the whole app by hand.
 
 ## Risks / Trade-offs
 
-- [Two laptops run different versions of the app, with no internet at the venue] →
-  The newer app opens and merges the older file, never the reverse. The user guide
-  asks organizers to install the same version on every laptop before the meet.
+- [Two computers run different versions of the app, with no internet at the
+  venue] → The newer app opens and merges the older file, never the reverse. The
+  user guide asks organizers to install the same version on every computer
+  before the meet.
 - [The OpenStreetlifting import format changes] → Task 6.1 checks an export with
   the OpenStreetlifting importer.
 - [Users put the file on a synced folder (Dropbox, OneDrive) that rewrites it] →
   Warn when the path is inside a known sync folder.
-- [Rules changed on both laptops before a merge] → The change with the highest `seq`
-  wins. The history shows both.
+- [Rules changed in both files before a merge] → The change with the highest
+  `seq` wins. The history shows both.
 - [100 ms budget with full recompute] → The budget covers recompute and render,
   not the file write, whose `fsync` can take longer on a USB stick. Benchmark
   with a generated 500-athlete meet in task 5.4 and report the write time

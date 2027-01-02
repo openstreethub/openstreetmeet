@@ -93,7 +93,7 @@ and cookies.
 
 - [One system's build fails, so nobody gets the new version] → The previous
   version stays on offer and the failed job is visible. Offering a partial
-  release would leave two laptops of one meet on different versions.
+  release would leave two computers of one meet on different versions.
 - [Installers are not signed, so Windows and macOS warn or block] → Signing
   needs paid certificates and belongs to the desktop app. The installation page
   of `add-docs-site` explains the warnings.
