@@ -171,8 +171,8 @@ does not, or when one entry id names two different athletes.
 
 #### Scenario: Athletes added in both files
 
-- **WHEN** both files use the same entry id for a new athlete, and the two athletes
-  have different names and dates of birth
+- **WHEN** both files use the same entry id for a new athlete, and the two
+  athletes have different names and dates of birth
 - **THEN** the merge is refused, names both athletes, and neither file changes
 
 #### Scenario: Athlete of only one file
@@ -240,9 +240,10 @@ platform or when neither file comes from it.
 
 #### Scenario: Name corrected in one file
 
-- **WHEN** the files hold the same date of birth but a different name for an athlete
-- **THEN** the merge lists the difference, and keeps the name of the platform the
-  athlete lifts on
+- **WHEN** the files hold the same date of birth but a different name for an
+  athlete
+- **THEN** the merge lists the difference, and keeps the name of the platform
+  the athlete lifts on
 
 #### Scenario: Athlete moved to another platform in one file
 
