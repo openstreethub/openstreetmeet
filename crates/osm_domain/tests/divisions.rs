@@ -1,4 +1,4 @@
-use osm_domain::{AgeRange, Division, Divisions, DivisionsError, ShortText};
+use osm_domain::{AgeRange, AgeRangeError, Division, Divisions, DivisionsError, ShortText};
 
 fn divisions(names: &[&str]) -> Result<Divisions, DivisionsError> {
     Divisions::new(names.iter().map(|name| Division {
@@ -33,8 +33,8 @@ fn refuses_two_divisions_with_the_same_name() {
 
 #[test]
 fn refuses_a_maximum_age_not_above_the_minimum() {
-    assert!(AgeRange::new(18, Some(19)).is_some());
-    assert!(AgeRange::new(35, None).is_some());
-    assert_eq!(AgeRange::new(35, Some(35)), None);
-    assert_eq!(AgeRange::new(35, Some(18)), None);
+    assert!(AgeRange::new(18, Some(19)).is_ok());
+    assert!(AgeRange::new(35, None).is_ok());
+    assert_eq!(AgeRange::new(35, Some(35)), Err(AgeRangeError));
+    assert_eq!(AgeRange::new(35, Some(18)), Err(AgeRangeError));
 }

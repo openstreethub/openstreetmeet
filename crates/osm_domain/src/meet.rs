@@ -387,13 +387,23 @@ pub struct AgeRange {
     max: Option<u8>,
 }
 
+/// An error returned when creating an [`AgeRange`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("the maximum age must be greater than the minimum age")]
+pub struct AgeRangeError;
+
 impl AgeRange {
     /// Creates a range of ages from `min` up to, but not including, `max`.
     ///
-    /// Returns `None` if `max` is not greater than `min`.
-    #[must_use]
-    pub fn new(min: u8, max: Option<u8>) -> Option<Self> {
-        max.is_none_or(|max| min < max).then_some(Self { min, max })
+    /// # Errors
+    ///
+    /// Returns an error if `max` is not greater than `min`.
+    pub fn new(min: u8, max: Option<u8>) -> Result<Self, AgeRangeError> {
+        if max.is_none_or(|max| min < max) {
+            Ok(Self { min, max })
+        } else {
+            Err(AgeRangeError)
+        }
     }
 
     /// Returns the minimum age, inclusive.
@@ -423,9 +433,7 @@ impl<'de> Deserialize<'de> for AgeRange {
         }
 
         let Fields { min, max } = Fields::deserialize(deserializer)?;
-        Self::new(min, max).ok_or_else(|| {
-            de::Error::custom("the maximum age must be greater than the minimum age")
-        })
+        Self::new(min, max).map_err(de::Error::custom)
     }
 }
 

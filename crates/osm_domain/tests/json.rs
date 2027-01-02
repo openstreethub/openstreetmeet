@@ -63,7 +63,7 @@ fn rules() -> Rules {
         },
         Division {
             name: text("Master"),
-            age: AgeRange::new(40, None),
+            age: Some(AgeRange::new(40, None).unwrap()),
         },
     ])
     .unwrap();

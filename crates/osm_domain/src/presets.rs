@@ -107,11 +107,11 @@ fn fnsl_2026() -> Preset {
             divisions: divisions([
                 Division {
                     name: division_name("Open"),
-                    age: AgeRange::new(18, Some(35)), // §5.1b
+                    age: Some(age_range(18, Some(35))), // §5.1b
                 },
                 Division {
                     name: division_name("Master"),
-                    age: AgeRange::new(35, None), // §5.1b
+                    age: Some(age_range(35, None)), // §5.1b
                 },
             ]),
             upper_tolerance: Mass::from_grams(100),       // §6
@@ -129,6 +129,10 @@ const THREE: NonZeroU8 = NonZeroU8::new(3).unwrap();
 
 fn division_name(name: &str) -> ShortText {
     ShortText::new(name).expect("the presets have valid division names")
+}
+
+fn age_range(min: u8, max: Option<u8>) -> AgeRange {
+    AgeRange::new(min, max).expect("the presets have valid age ranges")
 }
 
 fn divisions<const N: usize>(divisions: [Division; N]) -> Divisions {

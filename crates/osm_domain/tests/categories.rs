@@ -189,7 +189,7 @@ fn enter(division: &str, date_of_birth: NaiveDate) -> Result<(), EntryError> {
         divisions: Divisions::new([("Open", 18, Some(35)), ("Master", 35, None)].map(
             |(name, min, max)| Division {
                 name: ShortText::new(name).unwrap(),
-                age: AgeRange::new(min, max),
+                age: Some(AgeRange::new(min, max).unwrap()),
             },
         ))
         .unwrap(),
