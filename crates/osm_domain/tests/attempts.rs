@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
-use common::{inventory, replay, rules};
+use common::{details, inventory, replay, rules};
 use osm_domain::{
     AppealError, Attempt, AttemptId, AttemptTable, Declaration, Entry, EntryId, Event, EventId,
     EventKind, Flight, Judgment, Lift, LoadCorrectionError, Mass, Meet, Override, OverrideError,
@@ -1043,7 +1043,7 @@ fn replays_events_after_those_already_in_the_log() {
     };
 
     for (weigh_in, lifting) in [(1, 2), (2, 1)] {
-        let mut meet = Meet::new(rules([Lift::Dip]), Vec::new(), inventory());
+        let mut meet = Meet::new(details(), rules([Lift::Dip]), Vec::new(), inventory());
         for (platform, kind) in [
             (weigh_in, declared(40_000)),
             (lifting, declared(45_000)),

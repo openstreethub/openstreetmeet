@@ -25,8 +25,8 @@ pub use event::{
 pub use loading::{Bar, Color, ImpossibleLoad, Inventory, Plate, PlateStock};
 pub use mass::{Mass, MassError};
 pub use meet::{
-    AgeRange, Division, Entry, EntryError, EntryId, Flight, Meet, MeetStarted, Sex, WeightClass,
-    WeightClasses, validate_entry,
+    AgeRange, Division, Entry, EntryError, EntryId, Flight, Meet, MeetDetails, MeetDetailsError,
+    MeetStarted, Sex, WeightClass, WeightClasses, validate_entry,
 };
 pub use order::{current_attempt, lifting_order};
 pub use presets::{Preset, default_preset, presets};

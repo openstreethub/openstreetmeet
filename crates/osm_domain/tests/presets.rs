@@ -3,7 +3,7 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use osm_domain::{
     AttemptId, AttemptTable, Bar, Declaration, Entry, EntryError, EntryId, Event, EventId,
-    EventKind, Inventory, Lift, Mass, Meet, OrderTieBreak, RankingFormula, RisEdition,
+    EventKind, Inventory, Lift, Mass, Meet, MeetDetails, OrderTieBreak, RankingFormula, RisEdition,
     RuleViolation, Rules, Sex, WeightClass, default_preset, presets, validate_declaration,
     validate_entry,
 };
@@ -14,6 +14,11 @@ const fn attempt(lift: Lift, number: u8) -> AttemptId {
         lift,
         number: NonZeroU8::new(number).unwrap(),
     }
+}
+
+fn details() -> MeetDetails {
+    let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
+    MeetDetails::new("Open de Lyon", day, day).unwrap()
 }
 
 const fn inventory() -> Inventory {
@@ -38,7 +43,7 @@ fn declare(
         load: Mass::from_grams(grams),
         targets_record: false,
     };
-    let mut meet = Meet::new(rules.clone(), Vec::new(), inventory());
+    let mut meet = Meet::new(details(), rules.clone(), Vec::new(), inventory());
     for (seq, &(attempt, grams)) in (1..).zip(earlier) {
         meet.record(Event {
             id: EventId { platform: 1, seq },
@@ -231,7 +236,7 @@ fn offers_no_lift_reasons_of_the_lift() {
 #[test]
 fn edits_one_value_after_applying_preset() {
     let maximum = NonZeroU8::new(2).unwrap();
-    let mut meet = Meet::new(default_preset().rules, Vec::new(), inventory());
+    let mut meet = Meet::new(details(), default_preset().rules, Vec::new(), inventory());
     let edited = Rules {
         attempts_per_lift: maximum,
         ..meet.rules().clone()

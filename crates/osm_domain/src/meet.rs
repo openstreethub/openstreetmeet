@@ -1,12 +1,12 @@
 use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de};
 use thiserror::Error;
 
 use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules};
 
-/// A meet: its rules, its entries, its inventory and the log of what happened.
+/// A meet: its details, its rules, its entries, its inventory and the log of what happened.
 ///
 /// The log is append-only. To fix a mistake, record an
 /// [`EventKind::LoadCorrected`] or [`EventKind::JudgmentCorrected`].
@@ -14,8 +14,11 @@ use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules};
 /// # Examples
 ///
 /// ```
-/// use osm_domain::{Bar, Inventory, Mass, Meet, MeetStarted, default_preset};
+/// use chrono::NaiveDate;
+/// use osm_domain::{Bar, Inventory, Mass, Meet, MeetDetails, default_preset};
 ///
+/// let day = NaiveDate::from_ymd_opt(2027, 5, 15).unwrap();
+/// let details = MeetDetails::new("Open de Lyon", day, day)?;
 /// let inventory = Inventory {
 ///     bar: Bar {
 ///         weight: Mass::from_grams(20_000),
@@ -23,18 +26,20 @@ use crate::{AttemptTable, Event, EventId, EventKind, Inventory, Mass, Rules};
 ///     },
 ///     plates: Vec::new(),
 /// };
-/// let mut meet = Meet::new(default_preset().rules, Vec::new(), inventory);
+/// let mut meet = Meet::new(details, default_preset().rules, Vec::new(), inventory);
 ///
 /// let mut rules = meet.rules().clone();
 /// rules.appeals_per_athlete = 2;
 /// meet.set_rules(rules)?;
 ///
 /// assert_eq!(meet.rules().appeals_per_athlete, 2);
-/// # Ok::<(), MeetStarted>(())
+/// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Meet {
+    /// The name, days and place of the meet.
+    pub details: MeetDetails,
     /// The athletes entered in the meet.
     pub entries: Vec<Entry>,
     /// The bar and plates used to load the lifts.
@@ -47,8 +52,14 @@ pub struct Meet {
 impl Meet {
     /// Creates a meet with an empty log.
     #[must_use]
-    pub const fn new(rules: Rules, entries: Vec<Entry>, inventory: Inventory) -> Self {
+    pub const fn new(
+        details: MeetDetails,
+        rules: Rules,
+        entries: Vec<Entry>,
+        inventory: Inventory,
+    ) -> Self {
         Self {
+            details,
             entries,
             inventory,
             initial_rules: rules,
@@ -140,6 +151,104 @@ impl Meet {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 #[error("the meet has started: rule changes must be recorded")]
 pub struct MeetStarted;
+
+/// The name, days and place of a meet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct MeetDetails {
+    name: String,
+    first_day: NaiveDate,
+    last_day: NaiveDate,
+    pub city: Option<String>,
+    pub country: Option<String>,
+    /// The federation that organizes the meet.
+    pub federation: Option<String>,
+}
+
+/// An error returned when creating [`MeetDetails`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum MeetDetailsError {
+    /// The name of the meet is blank.
+    #[error("the name of the meet is missing")]
+    MissingName,
+    /// The last day is before the first one.
+    #[error("the last day of the meet is before the first one")]
+    EndsBeforeStart,
+}
+
+impl MeetDetails {
+    /// Creates the details of a meet, without a city, country or federation.
+    ///
+    /// For a one-day meet, pass the same day twice.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the name is blank or if the last day is before the
+    /// first one.
+    pub fn new(
+        name: impl Into<String>,
+        first_day: NaiveDate,
+        last_day: NaiveDate,
+    ) -> Result<Self, MeetDetailsError> {
+        let name = name.into();
+        if name.trim().is_empty() {
+            return Err(MeetDetailsError::MissingName);
+        }
+        if last_day < first_day {
+            return Err(MeetDetailsError::EndsBeforeStart);
+        }
+        Ok(Self {
+            name,
+            first_day,
+            last_day,
+            city: None,
+            country: None,
+            federation: None,
+        })
+    }
+
+    /// Returns the name of the meet.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Returns the first day of the meet.
+    #[must_use]
+    pub const fn first_day(&self) -> NaiveDate {
+        self.first_day
+    }
+
+    /// Returns the last day of the meet.
+    #[must_use]
+    pub const fn last_day(&self) -> NaiveDate {
+        self.last_day
+    }
+}
+
+impl<'de> Deserialize<'de> for MeetDetails {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Fields {
+            name: String,
+            first_day: NaiveDate,
+            last_day: NaiveDate,
+            city: Option<String>,
+            country: Option<String>,
+            federation: Option<String>,
+        }
+
+        let fields = Fields::deserialize(deserializer)?;
+        let details =
+            Self::new(fields.name, fields.first_day, fields.last_day).map_err(de::Error::custom)?;
+        Ok(Self {
+            city: fields.city,
+            country: fields.country,
+            federation: fields.federation,
+            ..details
+        })
+    }
+}
 
 /// Identifies an athlete's entry in a meet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

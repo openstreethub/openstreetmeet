@@ -9,8 +9,8 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use osm_domain::{
     AgeRange, AttemptId, Color, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
-    Format, Judgment, Lift, Mass, Meet, OrderTieBreak, Override, Plate, PlateStock, RankTieBreak,
-    RankingFormula, RisEdition, Rules, Sex, WeightClass, WeightClasses,
+    Format, Judgment, Lift, Mass, Meet, MeetDetails, OrderTieBreak, Override, Plate, PlateStock,
+    RankTieBreak, RankingFormula, RisEdition, Rules, Sex, WeightClass, WeightClasses,
 };
 use serde_json::{Value, json};
 
@@ -18,6 +18,14 @@ use serde_json::{Value, json};
 mod common;
 
 const FIXTURE: &str = include_str!("fixtures/meet.json");
+
+fn details() -> MeetDetails {
+    let [first_day, last_day] = [15, 16].map(|day| NaiveDate::from_ymd_opt(2027, 5, day).unwrap());
+    let mut details = MeetDetails::new("Open de Lyon", first_day, last_day).unwrap();
+    details.city = Some("Lyon".to_owned());
+    details.country = Some("France".to_owned());
+    details
+}
 
 fn entry() -> Entry {
     Entry {
@@ -132,7 +140,7 @@ fn meet() -> Meet {
         },
         count: 8,
     });
-    let mut meet = Meet::new(rules(), vec![entry()], inventory);
+    let mut meet = Meet::new(details(), rules(), vec![entry()], inventory);
     for (seq, kind) in (1..).zip(every_kind_of_event()) {
         meet.record(Event {
             id: EventId { seq, platform: 1 },
@@ -158,6 +166,13 @@ fn reads_the_example_file() {
 fn refuses_a_decision_without_a_reason() {
     let error = serde_json::from_value::<Override>(json!({ "official": "Martin", "reason": " " }));
     assert!(error.is_err());
+}
+
+#[test]
+fn refuses_a_meet_that_ends_before_it_starts() {
+    let mut details = serde_json::to_value(details()).unwrap();
+    details["last_day"] = json!("2027-05-14");
+    assert!(serde_json::from_value::<MeetDetails>(details).is_err());
 }
 
 #[test]
