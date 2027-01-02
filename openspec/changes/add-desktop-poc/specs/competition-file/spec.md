@@ -38,7 +38,14 @@ first one, and a meet of more than 7 days.
 ### Requirement: Platform number
 
 The meet setup SHALL ask for the platform number of the laptop, starting at 1.
-Every event recorded on that laptop SHALL carry it.
+Every event recorded on that laptop SHALL carry it. The user SHALL be able to
+change it later, and the events already recorded SHALL keep theirs.
+
+#### Scenario: File copied to a second laptop
+
+- **WHEN** platform 1's file is copied to another laptop, and the user sets that
+  laptop to platform 2
+- **THEN** new events there carry platform 2, and the earlier ones keep platform 1
 
 #### Scenario: Second platform
 

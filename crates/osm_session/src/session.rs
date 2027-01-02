@@ -95,7 +95,24 @@ impl Session {
     /// Returns [`SessionError::Io`] if the file cannot be written. The session
     /// then keeps the last saved meet.
     pub fn save(&mut self, meet: Meet) -> Result<(), SessionError> {
-        let file = CompetitionFile::new(self.file.meet_id, self.file.platform, meet);
+        self.write(self.platform(), meet)
+    }
+
+    /// Changes the platform that this laptop runs, and saves it.
+    ///
+    /// Call it after copying a competition file to the laptop of another platform.
+    /// Recorded events keep their platform.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SessionError::Io`] if the file cannot be written. The session
+    /// then keeps its platform.
+    pub fn set_platform(&mut self, platform: PlatformNumber) -> Result<(), SessionError> {
+        self.write(platform, self.meet().clone())
+    }
+
+    fn write(&mut self, platform: PlatformNumber, meet: Meet) -> Result<(), SessionError> {
+        let file = CompetitionFile::new(self.meet_id(), platform, meet);
         file::replace(&self.path, &file)?;
         self.file = file;
         self.backup_error = backup::back_up_if_due(&self.path, &self.file, now()).err();
