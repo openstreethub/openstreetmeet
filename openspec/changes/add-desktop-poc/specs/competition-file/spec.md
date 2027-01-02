@@ -128,20 +128,44 @@ already open, and change nothing. A crash SHALL not leave the file blocked.
 ### Requirement: Second backup folder
 
 The user SHALL be able to choose a second folder for backups, such as a USB
-stick. The app SHALL copy each backup there too, and once more when the meet is
-closed. A failed copy SHALL show a warning and SHALL never block or delay an
-action. The app SHALL warn when the folder is on the same disk as the file.
-
-#### Scenario: Computer lost after the meet
-
-- **WHEN** the second folder is on a USB stick and the meet is closed
-- **THEN** the USB stick holds a file that opens with every result
+stick. The app SHALL copy each backup there too, without ever blocking or
+delaying an action during the meet. It SHALL keep the copies of each meet and
+platform apart. A failed copy SHALL show a warning, and a missing folder SHALL
+count as a failed copy rather than be created. The app SHALL warn when the
+folder is on the same disk as the file.
 
 #### Scenario: USB stick unplugged
 
 - **WHEN** the USB stick is removed during the meet
 - **THEN** the app warns that the second backup fails and attempts are still
   judged and saved
+
+#### Scenario: USB stick shared by two platforms
+
+- **WHEN** the files of platforms 1 and 2 are copied to the same USB stick
+- **THEN** the USB stick holds the copies of both, kept apart
+
+#### Scenario: Second folder on the same disk
+
+- **WHEN** the user chooses a folder on the same disk as the competition file
+- **THEN** the app warns that losing this disk would lose both
+
+### Requirement: Last copy when the meet is closed
+
+When the user closes the meet, the app SHALL copy it to the second folder once
+more and wait for this copy. If the copy fails, the app SHALL let the user try
+again or close anyway.
+
+#### Scenario: Computer lost after the meet
+
+- **WHEN** the second folder is on a USB stick and the meet is closed
+- **THEN** the USB stick holds a file that opens with every result
+
+#### Scenario: USB stick unplugged before closing
+
+- **WHEN** the USB stick is missing when the user closes the meet
+- **THEN** the app warns that the last copy failed, and the user can plug it
+  back in and try again, or close anyway
 
 ### Requirement: Migration on open
 

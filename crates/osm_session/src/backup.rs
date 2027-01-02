@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
@@ -64,30 +65,64 @@ pub fn restore(backup: &Backup, now: DateTime<Utc>) -> Result<CompetitionFile, S
 }
 
 /// Backs up a competition file if its last backup is at least [`INTERVAL`] old.
-///
-/// Keeps the newest [`MAX_BACKUPS`] and deletes the others.
 pub fn back_up_if_due(path: &Path, file: &CompetitionFile, now: DateTime<Utc>) -> io::Result<()> {
     let now = now.naive_utc();
     let folder = backup_folder(path);
-    let mut backups = backup_times(&folder)?;
     let is_recent = |time: &NaiveDateTime| (TimeDelta::zero()..INTERVAL).contains(&(now - *time));
-    if backups.iter().any(is_recent) {
+    if backup_times(&folder)?.iter().any(is_recent) {
         return Ok(());
     }
 
     fs::create_dir_all(&folder)?;
-    file::replace(&backup_path(&folder, now), file)?;
+    write(&folder, file, now)
+}
 
-    backups.sort_unstable();
-    let excess = (backups.len() + 1).saturating_sub(MAX_BACKUPS);
-    for &time in &backups[..excess] {
-        fs::remove_file(backup_path(&folder, time))?;
+/// Writes a backup in a folder chosen by the user.
+///
+/// Each platform of a meet has its own subfolder. Returns an error if the chosen
+/// folder is missing, as when a USB stick is unplugged.
+pub fn copy_to(
+    chosen: &Path,
+    path: &Path,
+    file: &CompetitionFile,
+    now: DateTime<Utc>,
+) -> io::Result<()> {
+    let folder = chosen.join(copy_folder_name(path, file));
+    if let Err(error) = fs::create_dir(&folder)
+        && error.kind() != ErrorKind::AlreadyExists
+    {
+        return Err(error);
+    }
+    write(&folder, file, now.naive_utc())
+}
+
+/// Writes a backup, then deletes the oldest ones beyond [`MAX_BACKUPS`].
+fn write(folder: &Path, file: &CompetitionFile, now: NaiveDateTime) -> io::Result<()> {
+    let written = backup_path(folder, now);
+    file::replace(&written, file)?;
+
+    let mut others: Vec<_> = backup_times(folder)?
+        .into_iter()
+        .map(|time| backup_path(folder, time))
+        .filter(|backup| *backup != written)
+        .collect();
+    others.sort_unstable();
+    let excess = (others.len() + 1).saturating_sub(MAX_BACKUPS);
+    for backup in &others[..excess] {
+        fs::remove_file(backup)?;
     }
     Ok(())
 }
 
 fn backup_folder(path: &Path) -> PathBuf {
     path.with_extension("backups")
+}
+
+fn copy_folder_name(path: &Path, file: &CompetitionFile) -> OsString {
+    let mut name = path.file_stem().unwrap_or_default().to_owned();
+    let platform = file.platform.get();
+    name.push(format!("-platform-{platform}-{}.backups", file.meet_id));
+    name
 }
 
 fn backup_path(folder: &Path, time: NaiveDateTime) -> PathBuf {

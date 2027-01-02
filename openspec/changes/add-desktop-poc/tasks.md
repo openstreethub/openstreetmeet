@@ -35,8 +35,9 @@
       verify the file-already-open, open-still-refused-after-a-save,
       file-opened-through-a-link, backup-restored-while-the-meet-is-open and
       reopen-after-a-crash scenarios on Windows, macOS and Linux
-- [ ] 2.6 Copy backups to a second folder; verify the computer-lost and
-      USB-stick-unplugged scenarios
+- [ ] 2.6 Copy backups to a second folder; verify the computer-lost,
+      USB-stick-unplugged, unplugged-before-closing, shared-USB-stick and
+      same-disk scenarios
 
 ## 3. Setup and registration
 

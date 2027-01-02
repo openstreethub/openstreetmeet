@@ -231,6 +231,66 @@ fn keeps_the_event_when_the_backup_fails() {
     assert!(session.backup_error().is_none());
 }
 
+/// Returns the copies in a second folder, from all of its subfolders.
+fn copies(folder: &TempDir) -> Vec<PathBuf> {
+    fs::read_dir(folder.path())
+        .unwrap()
+        .flat_map(|subfolder| fs::read_dir(subfolder.unwrap().path()).unwrap())
+        .map(|copy| copy.unwrap().path())
+        .collect()
+}
+
+#[test]
+fn opens_the_copy_after_the_computer_is_lost() {
+    let computer = TempDir::new().unwrap();
+    let usb_stick = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&computer), PLATFORM, meet()).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+    let recorded = session.meet().clone();
+
+    session.copy_to(usb_stick.path()).unwrap();
+    drop(session);
+    computer.close().unwrap();
+
+    let copies = copies(&usb_stick);
+    assert_eq!(copies.len(), 1);
+    assert_eq!(Session::open(&copies[0]).unwrap().meet(), &recorded);
+}
+
+#[test]
+fn keeps_the_copies_of_each_platform_apart() {
+    let usb_stick = TempDir::new().unwrap();
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    session.copy_to(usb_stick.path()).unwrap();
+    session
+        .set_platform(PlatformNumber::new(3).unwrap())
+        .unwrap();
+    session.copy_to(usb_stick.path()).unwrap();
+
+    let mut platforms: Vec<_> = copies(&usb_stick)
+        .into_iter()
+        .map(|copy| Session::open(copy).unwrap().platform().get())
+        .collect();
+    platforms.sort_unstable();
+    assert_eq!(platforms, [2, 3]);
+}
+
+#[test]
+fn reports_an_unplugged_usb_stick() {
+    let folder = TempDir::new().unwrap();
+    let usb_stick = folder.path().join("usb-stick");
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+
+    assert!(session.copy_to(&usb_stick).is_err());
+
+    assert!(!usb_stick.exists());
+    session.record(WITHDRAWAL).unwrap();
+    fs::create_dir(&usb_stick).unwrap();
+    session.copy_to(&usb_stick).unwrap();
+}
+
 #[test]
 fn leaves_no_file_when_creating_fails() {
     let folder = TempDir::new().unwrap();

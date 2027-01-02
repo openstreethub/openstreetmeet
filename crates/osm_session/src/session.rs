@@ -187,6 +187,23 @@ impl Session {
         self.save(meet)
     }
 
+    /// Copies the last saved meet to a second folder, such as a USB stick.
+    ///
+    /// Call it before you close the meet, so that the folder holds every result. Each
+    /// platform has its own subfolder, which keeps the newest 50 copies. To use a
+    /// copy, open it with [`open`](Self::open).
+    ///
+    /// Returns once the copy is on the disk, which can take a while on a slow USB
+    /// stick.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `folder` does not exist or cannot be written. The session
+    /// stays open, so the user can plug the USB stick back in and try again.
+    pub fn copy_to(&self, folder: impl AsRef<Path>) -> io::Result<()> {
+        backup::copy_to(folder.as_ref(), &self.path, &self.file, now())
+    }
+
     /// Returns why the last backup failed, or `None` if it succeeded.
     #[must_use]
     pub const fn backup_error(&self) -> Option<&io::Error> {
