@@ -102,7 +102,7 @@ fn saves_changes_to_the_file() {
     let opened = Session::open(meet_path(&folder)).unwrap();
     assert_eq!(opened.meet(), session.meet());
     assert_eq!(opened.meet_id(), session.meet_id());
-    assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 1);
+    assert!(!folder.path().join("lyon.json.tmp").exists());
 }
 
 #[test]
@@ -159,13 +159,12 @@ fn forgets_an_event_it_cannot_save() {
 }
 
 #[test]
-fn backs_up_the_file_when_it_records_an_event() {
+fn backs_up_the_file_when_it_saves() {
     let folder = TempDir::new().unwrap();
     let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
-    session.save(renamed("Open de Paris")).unwrap();
     assert!(!folder.path().join("lyon.backups").exists());
 
-    session.record(WITHDRAWAL).unwrap();
+    session.save(renamed("Open de Paris")).unwrap();
     session.record(WITHDRAWAL).unwrap();
 
     assert!(session.backup_error().is_none());

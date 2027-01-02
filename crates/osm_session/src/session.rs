@@ -59,6 +59,9 @@ impl Session {
 
     /// Replaces the meet and writes it to the file.
     ///
+    /// Also backs up the file every few minutes. If a backup fails, the meet stays
+    /// saved: show [`backup_error`](Self::backup_error) to the user.
+    ///
     /// # Errors
     ///
     /// Returns [`SessionError::Io`] if the file cannot be written. The session
@@ -67,13 +70,11 @@ impl Session {
         let file = CompetitionFile::new(self.file.meet_id, self.file.platform, meet);
         file::replace(&self.path, &file)?;
         self.file = file;
+        self.backup_error = backup::back_up_if_due(&self.path, &self.file, now()).err();
         Ok(())
     }
 
     /// Records what happened on this laptop's platform and saves the meet.
-    ///
-    /// Also backs up the file every few minutes. If a backup fails, the event stays
-    /// recorded: show [`backup_error`](Self::backup_error) to the user.
     ///
     /// Check the event against the rules first, for example with
     /// [`validate_declaration`](osm_domain::validate_declaration).
@@ -83,16 +84,13 @@ impl Session {
     /// Returns [`SessionError::Io`] if the file cannot be written. The event is
     /// then not recorded.
     pub fn record(&mut self, kind: EventKind) -> Result<(), SessionError> {
-        let now = now();
         let mut meet = self.meet().clone();
         meet.record(Event {
             id: meet.next_event_id(self.platform()),
-            timestamp_ms: now.timestamp_millis(),
+            timestamp_ms: now().timestamp_millis(),
             kind,
         });
-        self.save(meet)?;
-        self.backup_error = backup::back_up_if_due(&self.path, &self.file, now).err();
-        Ok(())
+        self.save(meet)
     }
 
     /// Returns why the last backup failed, or `None` if it succeeded.
