@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use osm_domain::{Meet, PlatformNumber};
+use osm_domain::{Event, EventKind, Meet, PlatformNumber};
 
 use crate::file::{self, CompetitionFile, MeetId, SessionError};
 
@@ -57,6 +58,25 @@ impl Session {
         Ok(())
     }
 
+    /// Records what happened on this laptop's platform and saves the meet.
+    ///
+    /// Check the event against the rules first, for example with
+    /// [`validate_declaration`](osm_domain::validate_declaration).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SessionError::Io`] if the file cannot be written. The event is
+    /// then not recorded.
+    pub fn record(&mut self, kind: EventKind) -> Result<(), SessionError> {
+        let mut meet = self.meet().clone();
+        meet.record(Event {
+            id: meet.next_event_id(self.platform()),
+            timestamp_ms: now_ms(),
+            kind,
+        });
+        self.save(meet)
+    }
+
     /// Returns the last saved meet.
     #[must_use]
     pub const fn meet(&self) -> &Meet {
@@ -80,4 +100,12 @@ impl Session {
     pub fn path(&self) -> &Path {
         &self.path
     }
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .ok()
+        .and_then(|since_epoch| since_epoch.as_millis().try_into().ok())
+        .unwrap_or_default()
 }

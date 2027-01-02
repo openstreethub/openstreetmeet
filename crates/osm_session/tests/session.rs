@@ -1,12 +1,23 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use osm_domain::{Meet, PlatformNumber, ShortText};
+use osm_domain::{EntryId, EventId, EventKind, Meet, PlatformNumber, ShortText};
 use osm_session::{Session, SessionError};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 const PLATFORM: PlatformNumber = PlatformNumber::new(2).unwrap();
+
+const WITHDRAWAL: EventKind = EventKind::Withdrawn {
+    entry: EntryId(1),
+    reason: None,
+};
+
+fn now_ms() -> i64 {
+    let since_epoch = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+    since_epoch.as_millis().try_into().unwrap()
+}
 
 /// Returns the example meet of `osm_domain`, with one event of each kind.
 fn meet() -> Meet {
@@ -106,6 +117,45 @@ fn keeps_the_last_saved_meet_when_saving_fails() {
     assert_eq!(session.meet(), &meet());
     let opened = Session::open(meet_path(&folder)).unwrap();
     assert_eq!(opened.meet(), &meet());
+}
+
+#[test]
+fn records_events_with_the_platform_of_the_laptop() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    let last = meet().events().last().unwrap().id;
+
+    let before = now_ms();
+    session.record(WITHDRAWAL).unwrap();
+    session.record(WITHDRAWAL).unwrap();
+    let after = now_ms();
+
+    let opened = Session::open(meet_path(&folder)).unwrap();
+    let recorded = &opened.meet().events()[meet().events().len()..];
+    assert_eq!(
+        recorded.iter().map(|event| event.id).collect::<Vec<_>>(),
+        [1, 2].map(|next| EventId {
+            seq: last.seq + next,
+            platform: PLATFORM,
+        })
+    );
+    for event in recorded {
+        assert_eq!(event.kind, WITHDRAWAL);
+        assert!((before..=after).contains(&event.timestamp_ms));
+    }
+}
+
+#[test]
+fn forgets_an_event_it_cannot_save() {
+    let folder = TempDir::new().unwrap();
+    let mut session = Session::create(meet_path(&folder), PLATFORM, meet()).unwrap();
+    fs::create_dir(folder.path().join("lyon.json.tmp")).unwrap();
+
+    assert!(matches!(
+        session.record(WITHDRAWAL),
+        Err(SessionError::Io(_))
+    ));
+    assert_eq!(session.meet(), &meet());
 }
 
 #[test]
