@@ -5,7 +5,7 @@ use std::ops::Index;
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::{Division, Mass, RisEdition, Sex, WeightClasses};
+use crate::{Divisions, Mass, NonZeroMass, RisEdition, Sex, WeightClasses};
 
 /// A competition lift.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -133,9 +133,9 @@ pub struct LiftRules {
     /// The lightest load an athlete may declare.
     pub minimum_opener: Mass,
     /// The smallest increase from one attempt to the next.
-    pub minimum_jump: Mass,
+    pub minimum_jump: NonZeroMass,
     /// The smaller increases allowed for a record attempt.
-    pub record_micro_jumps: Vec<Mass>,
+    pub record_micro_jumps: Vec<NonZeroMass>,
     /// How many times an athlete may change an attempt, by attempt number.
     ///
     /// Athletes may change any other attempt freely.
@@ -159,7 +159,7 @@ pub struct Rules {
     /// The weight classes of each sex.
     pub weight_classes: HashMap<Sex, WeightClasses>,
     /// The divisions athletes can enter.
-    pub divisions: Vec<Division>,
+    pub divisions: Divisions,
     /// How far above the upper limit of their class an athlete may weigh.
     pub upper_tolerance: Mass,
     /// How far below the lower limit of their class an athlete may weigh.

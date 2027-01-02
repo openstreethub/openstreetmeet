@@ -8,10 +8,10 @@ use std::num::NonZeroU8;
 
 use chrono::NaiveDate;
 use osm_domain::{
-    AgeRange, AttemptId, Color, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight,
-    Format, Judgment, Lift, Mass, Meet, MeetDays, MeetDetails, OrderTieBreak, Override, Plate,
-    PlateStock, RankTieBreak, RankingFormula, RisEdition, Rules, Sex, ShortText, WeightClass,
-    WeightClasses,
+    AgeRange, AttemptId, Color, Declaration, Division, Divisions, Entry, EntryId, Event, EventId,
+    EventKind, Flight, Format, Judgment, Lift, Mass, Meet, MeetDays, MeetDetails, NonZeroMass,
+    OrderTieBreak, Override, Plate, PlateStock, RankTieBreak, RankingFormula, RisEdition, Rules,
+    Sex, ShortText, WeightClass, WeightClasses,
 };
 use serde_json::{Value, json};
 
@@ -41,7 +41,7 @@ fn entry() -> Entry {
         name: "Camille Dupont".to_owned(),
         sex: Sex::F,
         date_of_birth: NaiveDate::from_ymd_opt(1998, 4, 23).unwrap(),
-        weight_class: WeightClass::UpTo(Mass::from_grams(63_000)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(63_000).unwrap()),
         division: "Open".to_owned(),
         guest: false,
         bodyweight: Some(Mass::from_grams(62_450)),
@@ -56,7 +56,17 @@ fn entry() -> Entry {
 fn rules() -> Rules {
     let mut rules = common::rules([Lift::MuscleUp, Lift::Squat]);
     rules.lifts.squat.change_limits = HashMap::from([(NonZeroU8::new(3).unwrap(), 2)]);
-    rules.divisions[1].age = AgeRange::new(40, None);
+    rules.divisions = Divisions::new([
+        Division {
+            name: text("Open"),
+            age: None,
+        },
+        Division {
+            name: text("Master"),
+            age: AgeRange::new(40, None),
+        },
+    ])
+    .unwrap();
     rules.no_lift_reasons = HashMap::from([(Lift::Squat, vec!["Depth".to_owned()])]);
     rules.lifting_order_tie_breaks = vec![OrderTieBreak::PreviousOrder, OrderTieBreak::Bodyweight];
     rules.ranking_tie_breaks = vec![RankTieBreak::Bodyweight, RankTieBreak::FirstToReachTotal];
@@ -139,7 +149,7 @@ fn meet() -> Meet {
     let mut inventory = common::inventory();
     inventory.plates.push(PlateStock {
         plate: Plate {
-            weight: Mass::from_grams(20_000),
+            weight: NonZeroMass::from_grams(20_000).unwrap(),
             color: Color {
                 red: 0,
                 green: 90,
@@ -197,6 +207,23 @@ fn refuses_a_maximum_age_below_the_minimum() {
 }
 
 #[test]
+fn refuses_a_negative_mass() {
+    assert!(serde_json::from_value::<Mass>(json!(-20_000)).is_err());
+}
+
+#[test]
+fn refuses_a_plate_without_weight() {
+    let color = json!({ "red": 0, "green": 90, "blue": 200 });
+    let plate = json!({ "weight": 0, "color": color });
+    assert!(serde_json::from_value::<Plate>(plate).is_err());
+}
+
+#[test]
+fn refuses_rules_without_a_division() {
+    assert!(serde_json::from_value::<Divisions>(json!([])).is_err());
+}
+
+#[test]
 fn refuses_a_format_without_lifts() {
     assert!(serde_json::from_value::<Format>(json!([])).is_err());
 }
@@ -215,7 +242,7 @@ fn sorts_lifts_and_weight_classes_edited_by_hand() {
     let classes: WeightClasses = serde_json::from_value(json!([73_000, 66_000])).unwrap();
     assert_eq!(
         classes,
-        WeightClasses::new([66_000, 73_000].map(Mass::from_grams))
+        WeightClasses::new([66_000, 73_000].map(|grams| NonZeroMass::from_grams(grams).unwrap()))
     );
 }
 

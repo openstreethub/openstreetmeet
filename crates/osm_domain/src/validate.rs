@@ -1,133 +1,34 @@
 use std::cmp::Ordering;
-use std::collections::HashSet;
 use std::num::NonZeroU8;
 
 use thiserror::Error;
 
-use crate::{
-    AttemptId, AttemptTable, Declaration, Division, Entry, Inventory, Judgment, Lift, LiftRules,
-    Mass, RankingFormula, Rules, Sex, WeightClass,
-};
+use crate::{AttemptId, AttemptTable, Declaration, Entry, Judgment, Mass, RankingFormula, Rules};
 
-const ZERO: Mass = Mass::from_grams(0);
-
-/// The reason the rules are refused.
+/// The reason the rules do not fit together.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum RulesError {
     /// The ranking uses RIS, but the format does not have all four lifts.
     #[error("RIS needs all four lifts")]
     RisNeedsAllLifts,
-    /// The minimum opener of a lift is negative.
-    #[error("the minimum opener is negative")]
-    NegativeOpener(Lift),
-    /// The minimum jump of a lift is zero or negative.
-    #[error("the minimum jump must be above zero")]
-    NoJump(Lift),
-    /// A record jump of a lift is zero or negative.
-    #[error("the record jumps must be above zero")]
-    NoRecordJump(Lift),
-    /// A bodyweight tolerance is negative.
-    #[error("a bodyweight tolerance is negative")]
-    NegativeTolerance,
-    /// The limit of a weight class is zero or negative.
-    #[error("the limit of a weight class must be above zero")]
-    EmptyWeightClass(Sex),
-    /// The rules have no division.
-    #[error("the meet needs at least one division")]
-    NoDivision,
-    /// Two divisions have the same name, ignoring case.
-    #[error("two divisions have the same name")]
-    DuplicateDivision,
 }
 
-/// Checks the rules of a meet.
+/// Checks that the rules fit together.
 ///
 /// Call it when the organizer edits the rules, before you pass them to a
-/// [`Meet`](crate::Meet). Ignores the lifts outside the format.
+/// [`Meet`](crate::Meet).
 ///
 /// # Errors
 ///
-/// Returns the first error found.
+/// Returns [`RulesError::RisNeedsAllLifts`] if the rules rank by
+/// [`RankingFormula::Ris`] without all four lifts.
 pub fn validate_rules(rules: &Rules) -> Result<(), RulesError> {
-    if matches!(rules.ranking_formula, RankingFormula::Ris(_)) && !rules.format.is_full_total() {
-        return Err(RulesError::RisNeedsAllLifts);
-    }
-    for &lift in rules.format.lifts() {
-        validate_lift_rules(lift, &rules.lifts[lift])?;
-    }
-    if rules.upper_tolerance < ZERO || rules.lower_tolerance.is_some_and(|mass| mass < ZERO) {
-        return Err(RulesError::NegativeTolerance);
-    }
-    for (&sex, classes) in &rules.weight_classes {
-        if classes
-            .iter()
-            .any(|class| matches!(class, WeightClass::UpTo(limit) if limit <= ZERO))
-        {
-            return Err(RulesError::EmptyWeightClass(sex));
+    match rules.ranking_formula {
+        RankingFormula::Ris(_) if !rules.format.is_full_total() => {
+            Err(RulesError::RisNeedsAllLifts)
         }
+        _ => Ok(()),
     }
-    validate_divisions(&rules.divisions)
-}
-
-fn validate_lift_rules(lift: Lift, rules: &LiftRules) -> Result<(), RulesError> {
-    if rules.minimum_opener < ZERO {
-        return Err(RulesError::NegativeOpener(lift));
-    }
-    if rules.minimum_jump <= ZERO {
-        return Err(RulesError::NoJump(lift));
-    }
-    if rules.record_micro_jumps.iter().any(|&jump| jump <= ZERO) {
-        return Err(RulesError::NoRecordJump(lift));
-    }
-    Ok(())
-}
-
-fn validate_divisions(divisions: &[Division]) -> Result<(), RulesError> {
-    if divisions.is_empty() {
-        return Err(RulesError::NoDivision);
-    }
-    let mut names = HashSet::new();
-    let all_different = divisions
-        .iter()
-        .all(|division| names.insert(division.name.as_str().to_lowercase()));
-    if all_different {
-        Ok(())
-    } else {
-        Err(RulesError::DuplicateDivision)
-    }
-}
-
-/// The reason an inventory is refused.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-pub enum InventoryError {
-    /// The weight of the bar is zero or negative.
-    #[error("the weight of the bar must be above zero")]
-    WeightlessBar,
-    /// The weight of the collars is negative.
-    #[error("the weight of the collars is negative")]
-    NegativeCollars,
-    /// The weight of a plate is zero or negative.
-    #[error("the weight of a plate must be above zero")]
-    WeightlessPlate,
-}
-
-/// Checks the bar and plates of a meet.
-///
-/// # Errors
-///
-/// Returns the first error found.
-pub fn validate_inventory(inventory: &Inventory) -> Result<(), InventoryError> {
-    if inventory.bar.weight <= ZERO {
-        return Err(InventoryError::WeightlessBar);
-    }
-    if inventory.bar.collars < ZERO {
-        return Err(InventoryError::NegativeCollars);
-    }
-    let mut plates = inventory.plates.iter();
-    if plates.any(|stock| stock.plate.weight <= ZERO) {
-        return Err(InventoryError::WeightlessPlate);
-    }
-    Ok(())
 }
 
 /// The rule a refused declaration breaks.
@@ -236,13 +137,15 @@ pub fn validate_declaration(
             && lift_rules
                 .record_micro_jumps
                 .iter()
-                .any(|&jump| load == previous + jump)
+                .any(|&jump| load == previous + jump.get())
     };
     match load.cmp(&previous) {
         Ordering::Less if !rules.decrease_allowed => Err(RuleViolation::LoadDecrease { previous }),
-        Ordering::Greater if load < previous + lift_rules.minimum_jump && !is_record_jump() => {
+        Ordering::Greater
+            if load < previous + lift_rules.minimum_jump.get() && !is_record_jump() =>
+        {
             Err(RuleViolation::JumpTooSmall {
-                minimum: lift_rules.minimum_jump,
+                minimum: lift_rules.minimum_jump.get(),
             })
         }
         _ => Ok(()),

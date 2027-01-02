@@ -24,10 +24,11 @@ pub use event::{
     Judgment, Override, OverrideError,
 };
 pub use loading::{Bar, Color, ImpossibleLoad, Inventory, Plate, PlateStock};
-pub use mass::{Mass, MassError};
+pub use mass::{Mass, MassError, NonZeroMass};
 pub use meet::{
-    AgeRange, Division, Entry, EntryError, EntryId, Flight, Meet, MeetDays, MeetDaysError,
-    MeetDetails, MeetStarted, Sex, WeightClass, WeightClasses, validate_entry,
+    AgeRange, Division, Divisions, DivisionsError, Entry, EntryError, EntryId, Flight, Meet,
+    MeetDays, MeetDaysError, MeetDetails, MeetStarted, Sex, WeightClass, WeightClasses,
+    validate_entry,
 };
 pub use order::{current_attempt, lifting_order};
 pub use presets::{Preset, default_preset, presets};
@@ -39,7 +40,6 @@ pub use rules::{
 };
 pub use text::{ShortText, ShortTextError};
 pub use validate::{
-    AppealError, InventoryError, LoadCorrectionError, RuleViolation, RulesError, SkipError,
-    validate_appeal, validate_declaration, validate_inventory, validate_load_correction,
-    validate_rules, validate_skip,
+    AppealError, LoadCorrectionError, RuleViolation, RulesError, SkipError, validate_appeal,
+    validate_declaration, validate_load_correction, validate_rules, validate_skip,
 };

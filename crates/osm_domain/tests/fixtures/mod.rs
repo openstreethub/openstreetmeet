@@ -3,7 +3,7 @@ use std::num::NonZeroU8;
 use chrono::NaiveDate;
 use osm_domain::{
     AttemptId, Declaration, Entry, EntryId, Event, EventId, EventKind, Flight, Judgment, Lift,
-    Mass, OrderTieBreak, Override, RankTieBreak, Rules, Sex, WeightClass,
+    Mass, NonZeroMass, OrderTieBreak, Override, RankTieBreak, Rules, Sex, WeightClass,
 };
 
 use crate::common::rules;
@@ -97,7 +97,7 @@ pub fn reference_meet() -> ReferenceMeet {
         id,
         name: name.to_owned(),
         sex: Sex::M,
-        weight_class: WeightClass::UpTo(kg(class_limit)),
+        weight_class: WeightClass::UpTo(NonZeroMass::from_grams(kg(class_limit).grams()).unwrap()),
         date_of_birth: NaiveDate::from_ymd_opt(1995, 6, 15).unwrap(),
         division: "Open".to_owned(),
         guest: id == HOFFMANN,
